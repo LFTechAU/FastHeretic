@@ -47,8 +47,11 @@ void R_DrawAltFuzzColumn(void);
 //==========================================================================
 
 #define PUT1(d,c) (*(d) = (c))
-#define PUT2(d,c) (*(unsigned short *)(d) = (unsigned short)((c) * 0x0101))
-#define PUT4(d,c) (*(unsigned int *)(d) = (unsigned int)(c) * 0x01010101u)
+// shifts, not multiplies: IMUL is 13-42 clocks on a 486
+#define REP2(c) ((unsigned short)((unsigned)(c) | ((unsigned)(c) << 8)))
+#define REP4(c) ((unsigned int)REP2(c) | ((unsigned int)REP2(c) << 16))
+#define PUT2(d,c) (*(unsigned short *)(d) = REP2(c))
+#define PUT4(d,c) (*(unsigned int *)(d) = REP4(c))
 
 #define COLUMN_SETUP(SHIFT) \
 	int count; byte *dest; fixed_t frac, fracstep; \
@@ -233,24 +236,34 @@ void NAME(void) \
 	dc_colormap[dc_source[((dc_texturemid + \
 		(((dc_yl + dc_yh) >> 1) - centery) * dc_iscale) >> FRACBITS) & 127]]
 
-#define MAKE_FLATCOLUMN(NAME, SHIFT, PUT) \
+#define MAKE_FLATCOLUMN(NAME, SHIFT, TYPE, REP) \
 void NAME(void) \
 { \
-	int count; byte *dest; byte c; \
-	count = dc_yh - dc_yl; \
-	if (count < 0) return; \
+	int count; byte *dest; TYPE v; \
+	count = dc_yh - dc_yl + 1; \
+	if (count <= 0) return; \
 	dest = ylookup[dc_yl] + columnofs[dc_x << (SHIFT)]; \
-	c = FLATMIDCOLOR; \
-	do \
+	v = (TYPE)REP(FLATMIDCOLOR); \
+	while (count >= 4) \
 	{ \
-		PUT(dest, c); \
+		*(TYPE *)dest = v; \
+		*(TYPE *)(dest + RENDERWIDTH) = v; \
+		*(TYPE *)(dest + 2 * RENDERWIDTH) = v; \
+		*(TYPE *)(dest + 3 * RENDERWIDTH) = v; \
+		dest += 4 * RENDERWIDTH; \
+		count -= 4; \
+	} \
+	while (count--) \
+	{ \
+		*(TYPE *)dest = v; \
 		dest += RENDERWIDTH; \
-	} while (count--); \
+	} \
 }
 
-MAKE_FLATCOLUMN(R_DrawFlatColumn, 0, PUT1)
-MAKE_FLATCOLUMN(R_DrawFlatColumnLow, 1, PUT2)
-MAKE_FLATCOLUMN(R_DrawFlatColumnPotato, 2, PUT4)
+#define REP1(c) (c)
+MAKE_FLATCOLUMN(R_DrawFlatColumn, 0, byte, REP1)
+MAKE_FLATCOLUMN(R_DrawFlatColumnLow, 1, unsigned short, REP2)
+MAKE_FLATCOLUMN(R_DrawFlatColumnPotato, 2, unsigned int, REP4)
 
 MAKE_SKYFLAT(R_DrawSkyFlat, 0, PUT1)
 MAKE_SKYFLAT(R_DrawSkyFlatLow, 1, PUT2)
@@ -292,9 +305,33 @@ void R_DrawSpanFlat(void)
 {
 	byte *dest;
 
+	byte c;
+	int n;
+	unsigned int v, *p;
+
 	dest = ylookup[ds_y] + columnofs[ds_x1 << detailshift];
-	memset(dest, ds_colormap[ds_flatcolor],
-		(ds_x2 - ds_x1 + 1) << detailshift);
+	c = ds_colormap[ds_flatcolor];
+	n = (ds_x2 - ds_x1 + 1) << detailshift;
+	// FastHeretic: 32-bit stores (memset wrote bytes, and on a 486 every
+	// write goes out to memory, so byte writes cost low/potato detail time)
+	while (n > 0 && ((unsigned int)dest & 3))
+	{
+		*dest++ = c;
+		n--;
+	}
+	v = c * 0x01010101u;
+	p = (unsigned int *)dest;
+	while (n >= 4)
+	{
+		*p++ = v;
+		n -= 4;
+	}
+	dest = (byte *)p;
+	while (n > 0)
+	{
+		*dest++ = c;
+		n--;
+	}
 }
 
 //==========================================================================
