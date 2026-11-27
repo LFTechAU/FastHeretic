@@ -127,12 +127,18 @@ Speed options
 Options > FASTHERETIC... in the game menu, or on the command line:
 
   F5 / DETAIL     HIGH, LOW (2-pixel columns) or POTATO (4-pixel columns)
-  FLOORS          TEXTURED or FLAT (one colour per floor, still lit)
+  FLOORS          TEXTURED, FLAT LIT or FLAT (one colour per floor)
+  WALLS           FULL or FLAT (each wall column in one colour)
+  SPRITES         FULL or FLAT (monsters and items, one colour a column)
+  WEAPON          FULL or FLAT (your weapon, the same way)
   SKY             NORMAL or FLAT (one colour)
-  GHOSTS          SEE-THRU or SOLID (faster translucent sprites)
+  GHOSTS          SEE-THRU, SOLID or SATURN
+  MORE... page:
   FPS             frame rate counter, top right
+  ITEMS           ALL, or NEAR to skip distant items and decorations
   UNCAPPED        ON draws as many frames as the PC can manage, with
                   smooth movement between the game's 35 tics a second
+  VSYNC           wait for vertical retrace (no tearing)
   CPU             AUTO, or the CPU to tune the drawers for
 
   -high -low -potato       detail level
@@ -140,6 +146,7 @@ Options > FASTHERETIC... in the game menu, or on the command line:
   -flatterSpan             flat floors, lit by distance
   -defSpan                 textured floors
   -flatsky / -defSky       flat or normal sky
+  -flatwalls -flatsprites -flatweapon   flat walls, sprites, weapon
   -flatInv                 solid ghosts
   -saturn                  checkerboard ghosts (Sega Saturn style)
   -translucent / -defInv   normal see-through ghosts
@@ -170,6 +177,11 @@ Settings are saved to HERETIC.CFG (the original HERETIC.EXE ignores them).
 
 Changes
 -------
+
+v0.7.5 New FastDoom options: flat walls, flat sprites and flat weapon,
+      and VSYNC in the game menu (FASTHERETIC... now has a MORE... page).
+      Text startup now looks like FastDoom's, with a HERETIC title bar
+      and the empty progress box drawn first.
 
 v0.7.4 Text startup (-textstartup or FHSETUP) shows Doom's progress dots
       on the R_Init line.

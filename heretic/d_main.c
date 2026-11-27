@@ -5,6 +5,7 @@
 #ifdef __WATCOMC__
 #include <dos.h>
 #include <conio.h>
+#include <i86.h>
 #if (APPVER_HERETICREV >= AV_HR_TIC10S)
 #include "i_text.h"
 #endif
@@ -879,6 +880,41 @@ void blitStartup(void)
 #endif
 
 static int fh_dots, fh_dotsshown;	// Doom-style progress dots
+#define FH_NDOTS 30
+
+// FastHeretic: FastDoom-style text startup screen: clear the screen, put a
+// title bar on the top line and print the startup lines again under it
+extern int isatty(int);
+static int _isatty_out(void) { return isatty(1); }
+
+static void FH_TextTitle(void)
+{
+	union REGS r;
+	unsigned short *vram;
+	unsigned short attr;
+	static const char title[] = "HERETIC";
+	int mode, i;
+
+	if (!_isatty_out())
+		return;	// output redirected to a file: leave it alone
+	mode = *(unsigned char *)0x449;
+	vram = (unsigned short *)(mode == 7 ? 0xb0000 : 0xb8000);
+	attr = mode == 7 ? 0x7000 : 0x7400;	// red on grey (inverse on mono)
+	memset(&r, 0, sizeof(r));
+	r.w.ax = mode == 7 ? 7 : 3;
+	int386(0x10, &r, &r);
+	for (i = 0; i < 80; i++)
+		vram[i] = attr | ' ';
+	for (i = 0; title[i]; i++)
+		vram[40 - (sizeof(title) - 1) / 2 + i] = attr | title[i];
+	memset(&r, 0, sizeof(r));
+	r.h.ah = 2;
+	r.h.dh = 1;
+	int386(0x10, &r, &r);
+	printf(FH_BANNER);
+	printf("V_Init: allocate screens.\n");
+	printf("M_LoadDefaults: Load system defaults.\n");
+}
 
 char tmsg[300];
 void tprintf(char *msg,int initflag)
@@ -893,7 +929,12 @@ void tprintf(char *msg,int initflag)
 			return;	// R_InitData etc.: shown as dots instead, like Doom
 		if (fh_dots)
 		{
-			printf("]\n");
+			while (fh_dotsshown < FH_NDOTS)
+			{	// finish the row, the ] is already on screen
+				putchar('.');
+				fh_dotsshown++;
+			}
+			printf(_isatty_out() ? "\n" : "]\n");
 			fh_dots = 0;
 		}
 		if (!strncmp(msg, "R_Init:", 7))
@@ -907,6 +948,15 @@ void tprintf(char *msg,int initflag)
 			if (n && line[n-1] == '.')
 				line[n-1] = 0;
 			printf("%s - [", line);
+			if (_isatty_out())
+			{	// draw the empty box first, like Doom: [          ]
+				for (n = 0; n < FH_NDOTS; n++)
+					putchar(' ');
+				putchar(']');
+				for (n = 0; n <= FH_NDOTS; n++)
+					putchar('\b');
+			}
+			fflush(stdout);
 			fh_dots = 1;
 			fh_dotsshown = 0;
 			return;
@@ -976,13 +1026,14 @@ void IncThermo(void)
 #endif
 	thermCurrent++;
 	if (fh_textstartup && fh_dots && thermMax)
-	{ // about 40 dots across the whole load
-		int want = 40 * thermCurrent / thermMax;
+	{ // FH_NDOTS dots across the whole load
+		int want = FH_NDOTS * thermCurrent / thermMax;
 		while (fh_dotsshown < want)
 		{
 			putchar('.');
 			fh_dotsshown++;
 		}
+		fflush(stdout);
 	}
 	DrawThermo();
 #if (APPVER_HERETICREV >= AV_HR_TIC12)
@@ -1197,6 +1248,8 @@ void D_DoomMain(void)
 	M_LoadDefaults();
 	if (M_CheckParm("-textstartup"))
 		fh_textstartup = 1;
+	if (fh_textstartup && !debugmode)
+		FH_TextTitle();
 
 	// FastHeretic command line options (override HERETIC.CFG)
 	if (M_CheckParm("-high")) fh_detail = 0;
@@ -1239,6 +1292,9 @@ void D_DoomMain(void)
 	if (fh_flatsurfaces < 0 || fh_flatsurfaces > 2) fh_flatsurfaces = 0;
 	if (fh_notrans < 0 || fh_notrans > 2) fh_notrans = 0;
 	if (M_CheckParm("-flatsky")) fh_flatsky = 1;
+	if (M_CheckParm("-flatwalls")) fh_flatwalls = 1;
+	if (M_CheckParm("-flatsprites")) fh_flatsprites = 1;
+	if (M_CheckParm("-flatweapon")) fh_flatweapon = 1;
 	if (M_CheckParm("-notrans")) fh_notrans = 1;
 	if (M_CheckParm("-fps")) fh_showfps = 1;
 	if (M_CheckParm("-uncapped")) fh_uncapped = 1;

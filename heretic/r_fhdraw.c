@@ -22,6 +22,11 @@ int fh_detail;           // 0 = high, 1 = low, 2 = potato
 int fh_flatsurfaces;     // 1 = untextured floors and ceilings
 int fh_flatsky;          // 1 = sky drawn as a single colour
 int fh_notrans;          // 1 = translucent sprites drawn solid
+int fh_flatwalls;        // 1 = walls drawn one colour per column
+int fh_flatsprites;      // 1 = sprites drawn one colour per column
+int fh_flatweapon;       // 1 = player weapon drawn one colour per column
+void (*wallcolfunc)(void);
+void (*flatcolfunc)(void);
 int fh_showfps;          // 1 = frame rate counter
 int fh_near;             // 1 = cull distant non-monster sprites
 int fh_vsync;            // 1 = wait for retrace before blits
@@ -221,6 +226,31 @@ void NAME(void) \
 		dest += RENDERWIDTH; \
 	} while (count--); \
 }
+
+// FastDoom-style flat walls/sprites: the whole column in the lit colour of
+// its middle texel (FastDoom's "flat" wall and sprite rendering)
+#define FLATMIDCOLOR \
+	dc_colormap[dc_source[((dc_texturemid + \
+		(((dc_yl + dc_yh) >> 1) - centery) * dc_iscale) >> FRACBITS) & 127]]
+
+#define MAKE_FLATCOLUMN(NAME, SHIFT, PUT) \
+void NAME(void) \
+{ \
+	int count; byte *dest; byte c; \
+	count = dc_yh - dc_yl; \
+	if (count < 0) return; \
+	dest = ylookup[dc_yl] + columnofs[dc_x << (SHIFT)]; \
+	c = FLATMIDCOLOR; \
+	do \
+	{ \
+		PUT(dest, c); \
+		dest += RENDERWIDTH; \
+	} while (count--); \
+}
+
+MAKE_FLATCOLUMN(R_DrawFlatColumn, 0, PUT1)
+MAKE_FLATCOLUMN(R_DrawFlatColumnLow, 1, PUT2)
+MAKE_FLATCOLUMN(R_DrawFlatColumnPotato, 2, PUT4)
 
 MAKE_SKYFLAT(R_DrawSkyFlat, 0, PUT1)
 MAKE_SKYFLAT(R_DrawSkyFlatLow, 1, PUT2)
@@ -474,6 +504,9 @@ void R_FH_SetDrawers(void)
 	if (fh_flatsurfaces)
 		spanfunc = R_DrawSpanFlat;
 	FH_CPUDrawers();
+	flatcolfunc = detailshift == 0 ? R_DrawFlatColumn
+		: detailshift == 1 ? R_DrawFlatColumnLow : R_DrawFlatColumnPotato;
+	wallcolfunc = fh_flatwalls ? flatcolfunc : colfunc;
 }
 
 // Swap in the drawers tuned for the CPU (FastDoom's choices)

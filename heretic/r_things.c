@@ -379,6 +379,10 @@ void R_DrawVisSprite (vissprite_t *vis, int x1, int x2)
 		dc_translation = translationtables - 256 +
 			( (vis->mobjflags & MF_TRANSLATION) >> (MF_TRANSSHIFT-8) );
 	}
+	else if(vis->psprite ? fh_flatweapon : fh_flatsprites)
+	{ // FastHeretic: flat sprites / weapon
+		colfunc = flatcolfunc;
+	}
 
 	dc_iscale = abs(vis->xiscale)>>detailshift;
 	dc_texturemid = vis->texturemid;

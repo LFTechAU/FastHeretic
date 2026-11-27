@@ -76,17 +76,27 @@ still Hexen's suicide key, so the detail level is in the menu or -high,
 
   DETAIL     HIGH, LOW (2-pixel columns) or POTATO (4-pixel columns)
   FLOORS     TEXTURED, FLAT LIT or FLAT
+  WALLS      FULL or FLAT (each wall column in one colour)
+  SPRITES    FULL or FLAT
+  WEAPON     FULL or FLAT
   SKY        NORMAL or FLAT (both of Hexen's sky layers)
   GHOSTS     SEE-THRU, SOLID or SATURN
+  MORE... page:
   FPS        frame rate counter
   ITEMS      ALL or NEAR
   UNCAPPED   frames between tics, with smooth movement (single player)
+  VSYNC      wait for vertical retrace
   CPU        AUTO, or the CPU to tune the drawers for
 
 Settings are saved to HEXEN.CFG (the original HEXEN.EXE ignores them).
 
 Changes
 -------
+
+v0.1.4 New options: flat walls, flat sprites, flat weapon and VSYNC in the
+      game menu (FASTHEXEN... now has a MORE... page); -flatwalls,
+      -flatsprites, -flatweapon. Text startup looks like FastDoom's, with
+      a HEXEN title bar and a pre-drawn progress box.
 
 v0.1.3 Sound effects at shifted pitches (nearly all of them) were mixed
       with an unset rate: sounds stalled, repeated, clicked or came in

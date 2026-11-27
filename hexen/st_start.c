@@ -16,6 +16,7 @@
 	#include <sys/stat.h>
 	#include <sys/types.h>
 	#include <io.h>
+	#include <i86.h>
 #else
 	#include <libc.h>
 	#include <ctype.h>
@@ -150,6 +151,93 @@ int fh_textstartup = 1;
 int fh_textstartup;
 #endif
 
+// FastHexen: FastDoom-style text startup screen: clear the screen, put a
+// title bar on the top line and print the startup lines again under it
+void FH_TextTitle(void)
+{
+#ifdef __WATCOMC__
+	union REGS r;
+	unsigned short *vram;
+	unsigned short attr;
+	static const char title[] = "HEXEN";
+	int mode, i;
+
+	if (debugmode || !fh_textstartup || !isatty(1))
+		return;	// output redirected to a file: leave it alone
+	mode = *(unsigned char *)0x449;
+	vram = (unsigned short *)(mode == 7 ? 0xb0000 : 0xb8000);
+	attr = mode == 7 ? 0x7000 : 0x7400;	// red on grey (inverse on mono)
+	memset(&r, 0, sizeof(r));
+	r.w.ax = mode == 7 ? 7 : 3;
+	int386(0x10, &r, &r);
+	for (i = 0; i < 80; i++)
+		vram[i] = attr | ' ';
+	for (i = 0; title[i]; i++)
+		vram[40 - (sizeof(title) - 1) / 2 + i] = attr | title[i];
+	memset(&r, 0, sizeof(r));
+	r.h.ah = 2;
+	r.h.dh = 1;
+	int386(0x10, &r, &r);
+	printf(FH_BANNER);
+	printf("V_Init: allocate screens.\n");
+	printf("M_LoadDefaults: Load system defaults.\n");
+#endif
+}
+
+// Doom-style progress box after "R_Init: ... - [": one dot per
+// ST_Progress call, so size the box from the WAD's texture and sprite counts
+static int fh_dots, fh_dotsmax, fh_dotsshown;
+
+void FH_DotsBegin(void)
+{
+	int ntex = 0, nspr = 0, l, i;
+
+	if (!(debugmode || fh_textstartup))
+		return;
+	l = W_CheckNumForName("TEXTURE1");
+	if (l >= 0)
+		ntex += *(int *)W_CacheLumpNum(l, PU_CACHE);
+	l = W_CheckNumForName("TEXTURE2");
+	if (l >= 0)
+		ntex += *(int *)W_CacheLumpNum(l, PU_CACHE);
+	l = W_CheckNumForName("S_START");
+	i = W_CheckNumForName("S_END");
+	if (l >= 0 && i > l)
+		nspr = i - l - 1;
+#ifdef APPVER_DEMO
+	fh_dotsmax = (ntex + 7) / 8 + (nspr + 127) / 128;
+#else
+	fh_dotsmax = (ntex + 31) / 32 + (nspr + 127) / 128;
+#endif
+	if (fh_dotsmax < 1 || fh_dotsmax > 40)
+		fh_dotsmax = 0;	// unexpected WAD: just print dots
+	printf(" - [");
+	if (fh_dotsmax && isatty(1))
+	{
+		for (i = 0; i < fh_dotsmax; i++)
+			putchar(' ');
+		putchar(']');
+		for (i = 0; i <= fh_dotsmax; i++)
+			putchar('\b');
+	}
+	fflush(stdout);
+	fh_dots = 1;
+	fh_dotsshown = 0;
+}
+
+void FH_DotsEnd(void)
+{
+	if (!fh_dots)
+		return;
+	while (fh_dotsshown < fh_dotsmax)
+	{
+		putchar('.');
+		fh_dotsshown++;
+	}
+	printf(fh_dotsmax && isatty(1) ? "\n" : "]\n");
+	fh_dots = 0;
+}
+
 void ST_Init(void)
 {
 #ifdef __WATCOMC__
@@ -240,7 +328,12 @@ void ST_Progress(void)
 
 	if (debugmode || fh_textstartup)
 	{
-		printf(".");
+		if (!fh_dots || !fh_dotsmax || fh_dotsshown < fh_dotsmax)
+		{
+			printf(".");
+			fflush(stdout);
+			fh_dotsshown++;
+		}
 	}
 	else
 	{

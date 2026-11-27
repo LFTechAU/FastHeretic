@@ -51,6 +51,7 @@ typedef enum
 	MENU_LOAD,
 	MENU_SAVE,
 	MENU_OPTIONS3,
+	MENU_OPTIONS4,
 	MENU_NONE
 } MenuType_t;
 
@@ -104,6 +105,7 @@ static void DrawSkillMenu(void);
 static void DrawOptionsMenu(void);
 static void DrawOptions2Menu(void);
 static void DrawOptions3Menu(void);
+static void DrawOptions4Menu(void);
 static void SCFastOption(int option);
 static void DrawFileSlots(Menu_t *menu);
 static void DrawFilesMenu(void);
@@ -315,12 +317,12 @@ static MenuItem_t Options3Items[] =
 {
 	{ ITT_EFUNC, "DETAIL :", SCFastOption, 0, MENU_NONE },
 	{ ITT_EFUNC, "FLOORS :", SCFastOption, 1, MENU_NONE },
+	{ ITT_EFUNC, "WALLS :", SCFastOption, 8, MENU_NONE },
+	{ ITT_EFUNC, "SPRITES :", SCFastOption, 9, MENU_NONE },
+	{ ITT_EFUNC, "WEAPON :", SCFastOption, 10, MENU_NONE },
 	{ ITT_EFUNC, "SKY :", SCFastOption, 2, MENU_NONE },
 	{ ITT_EFUNC, "GHOSTS :", SCFastOption, 3, MENU_NONE },
-	{ ITT_EFUNC, "FPS :", SCFastOption, 4, MENU_NONE },
-	{ ITT_EFUNC, "ITEMS :", SCFastOption, 5, MENU_NONE },
-	{ ITT_EFUNC, "UNCAPPED :", SCFastOption, 6, MENU_NONE },
-	{ ITT_EFUNC, "CPU :", SCFastOption, 7, MENU_NONE }
+	{ ITT_SETMENU, "MORE...", NULL, 0, MENU_OPTIONS4 }
 };
 
 static Menu_t Options3Menu =
@@ -330,6 +332,24 @@ static Menu_t Options3Menu =
 	8, Options3Items,
 	0,
 	MENU_OPTIONS
+};
+
+static MenuItem_t Options4Items[] =
+{
+	{ ITT_EFUNC, "FPS :", SCFastOption, 4, MENU_NONE },
+	{ ITT_EFUNC, "ITEMS :", SCFastOption, 5, MENU_NONE },
+	{ ITT_EFUNC, "UNCAPPED :", SCFastOption, 6, MENU_NONE },
+	{ ITT_EFUNC, "VSYNC :", SCFastOption, 11, MENU_NONE },
+	{ ITT_EFUNC, "CPU :", SCFastOption, 7, MENU_NONE }
+};
+
+static Menu_t Options4Menu =
+{
+	64, 30,
+	DrawOptions4Menu,
+	5, Options4Items,
+	0,
+	MENU_OPTIONS3
 };
 
 static Menu_t *Menus[] =
@@ -342,7 +362,8 @@ static Menu_t *Menus[] =
 	&FilesMenu,
 	&LoadMenu,
 	&SaveMenu,
-	&Options3Menu
+	&Options3Menu,
+	&Options4Menu
 };
 
 #if (APPVER_HEXENREV >= AV_HR_HEX10A)
@@ -926,16 +947,25 @@ static void DrawOptions3Menu(void)
 
 	MN_DrTextB(DetailNames[fh_detail], 180, 30);
 	MN_DrTextB(floors[fh_flatsurfaces], 180, 50);
-	MN_DrTextB(fh_flatsky ? "FLAT" : "NORMAL", 180, 70);
-	MN_DrTextB(ghosts[fh_notrans], 180, 90);
-	MN_DrTextB(fh_showfps ? "ON" : "OFF", 180, 110);
-	MN_DrTextB(fh_near ? "NEAR" : "ALL", 180, 130);
-	MN_DrTextB(fh_uncapped ? "ON" : "OFF", 180, 150);
+	MN_DrTextB(fh_flatwalls ? "FLAT" : "FULL", 180, 70);
+	MN_DrTextB(fh_flatsprites ? "FLAT" : "FULL", 180, 90);
+	MN_DrTextB(fh_flatweapon ? "FLAT" : "FULL", 180, 110);
+	MN_DrTextB(fh_flatsky ? "FLAT" : "NORMAL", 180, 130);
+	MN_DrTextB(ghosts[fh_notrans], 180, 150);
+	MN_DrTextA("FASTHEXEN V" FH_VERSION " BY LFTECH", 64, 190);
+}
+
+static void DrawOptions4Menu(void)
+{
+	MN_DrTextB(fh_showfps ? "ON" : "OFF", 180, 30);
+	MN_DrTextB(fh_near ? "NEAR" : "ALL", 180, 50);
+	MN_DrTextB(fh_uncapped ? "ON" : "OFF", 180, 70);
+	MN_DrTextB(fh_vsync ? "ON" : "OFF", 180, 90);
 	{
 		char buf[40];
 		sprintf(buf, "%s%s", fh_cpu == CPU_AUTO ? "AUTO: " : "",
 			fh_cpunames[fh_cpusel]);
-		MN_DrTextA(buf, 130, 175);
+		MN_DrTextA(buf, 130, 115);
 	}
 	MN_DrTextA("FASTHEXEN V" FH_VERSION " BY LFTECH", 64, 190);
 }
@@ -978,6 +1008,19 @@ static void SCFastOption(int option)
 			fh_cpu = fh_cpu + 1 >= NUM_CPU ? CPU_AUTO : fh_cpu + 1;
 			FH_SelectCPU();
 			R_FH_SetDrawers();
+			break;
+		case 8:
+			fh_flatwalls ^= 1;
+			R_FH_SetDrawers();
+			break;
+		case 9:
+			fh_flatsprites ^= 1;
+			break;
+		case 10:
+			fh_flatweapon ^= 1;
+			break;
+		case 11:
+			fh_vsync ^= 1;
 			break;
 	}
 	S_StartSound(NULL, SFX_CHAT);
@@ -1955,5 +1998,5 @@ static void DrawSlider(Menu_t *menu, int item, int width, int slot)
 void MN_FHShowMenu(int which)
 {
 	MN_ActivateMenu();
-	SetMenu(which == 1 ? MENU_OPTIONS : MENU_OPTIONS3);
+	SetMenu(which == 1 ? MENU_OPTIONS : which == 3 ? MENU_OPTIONS4 : MENU_OPTIONS3);
 }

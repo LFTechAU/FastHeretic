@@ -15,6 +15,11 @@ extern int fh_detail;        // 0 = high, 1 = low, 2 = potato
 extern int fh_flatsurfaces;  // 0 textured, 1 flat lit by distance, 2 flat
 extern int fh_flatsky;       // single-colour sky
 extern int fh_notrans;       // ghosts: 0 see-thru, 1 solid, 2 saturn
+extern int fh_flatwalls;     // walls: one colour per column
+extern int fh_flatsprites;   // sprites: one colour per column
+extern int fh_flatweapon;    // player weapon: one colour per column
+extern void (*wallcolfunc)(void);
+extern void (*flatcolfunc)(void);
 extern int fh_showfps;       // frame rate counter
 extern int fh_uncapped;      // draw frames between tics
 extern int fh_uncapnow;

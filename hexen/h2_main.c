@@ -275,6 +275,9 @@ static void FH_Options(void)
 	if (fh_flatsurfaces < 0 || fh_flatsurfaces > 2) fh_flatsurfaces = 0;
 	if (fh_notrans < 0 || fh_notrans > 2) fh_notrans = 0;
 	if (M_CheckParm("-flatsky")) fh_flatsky = 1;
+	if (M_CheckParm("-flatwalls")) fh_flatwalls = 1;
+	if (M_CheckParm("-flatsprites")) fh_flatsprites = 1;
+	if (M_CheckParm("-flatweapon")) fh_flatweapon = 1;
 	if (M_CheckParm("-notrans")) fh_notrans = 1;
 	if (M_CheckParm("-fps")) fh_showfps = 1;
 	if (M_CheckParm("-uncapped")) fh_uncapped = 1;
@@ -333,6 +336,10 @@ void H2_Main(void)
 #endif
 		if (M_ParmExists("-textstartup"))
 			fh_textstartup = 1;
+	}
+	{
+		extern void FH_TextTitle(void);
+		FH_TextTitle();
 	}
 	FH_Options();
 
@@ -398,8 +405,12 @@ void H2_Main(void)
 #endif
 
 	ST_Message("R_Init: Init Hexen refresh daemon");
-	R_Init();
-	ST_Message("\n");
+	{
+		extern void FH_DotsBegin(void), FH_DotsEnd(void);
+		FH_DotsBegin();
+		R_Init();
+		FH_DotsEnd();	// ends the line (nothing on the graphic screen)
+	}
 
 #if (APPVER_HEXENREV >= AV_HR_HEX10A)
 	if (M_CheckParm("-net")) ST_NetProgress();	// Console player found

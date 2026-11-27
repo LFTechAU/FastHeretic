@@ -242,7 +242,7 @@ void R_RenderSegLoop (void)
 			dc_yh = yh;
 			dc_texturemid = rw_midtexturemid;
 			dc_source = R_GetColumn(midtexture,texturecolumn);
-			colfunc ();
+			wallcolfunc ();
 			ceilingclip[rw_x] = viewheight;
 			floorclip[rw_x] = -1;
 		}
@@ -260,7 +260,7 @@ void R_RenderSegLoop (void)
 					dc_yh = mid;
 					dc_texturemid = rw_toptexturemid;
 					dc_source = R_GetColumn(toptexture,texturecolumn);
-					colfunc ();
+					wallcolfunc ();
 					ceilingclip[rw_x] = mid;
 				}
 				else
@@ -285,7 +285,7 @@ void R_RenderSegLoop (void)
 					dc_texturemid = rw_bottomtexturemid;
 					dc_source = R_GetColumn(bottomtexture,
 						 texturecolumn);
-					colfunc ();
+					wallcolfunc ();
 					floorclip[rw_x] = mid;
 				}
 				else

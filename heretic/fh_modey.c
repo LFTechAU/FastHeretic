@@ -323,6 +323,26 @@ void R_DrawSkyColumnY(void)
 #endif
 }
 
+void R_DrawFlatColumnY(void)
+{
+	int count; byte *dest; byte c;
+	int yl;
+
+	yl = YFIRST(dc_yl);
+	if (dc_yh < yl)
+		return;
+	count = (dc_yh - yl) >> YH;
+	c = dc_colormap[dc_source[((dc_texturemid +
+		(((dc_yl + dc_yh) >> 1) - centery) * dc_iscale) >> FRACBITS) & 127]];
+	SETMASK(my_mask[dc_x]);
+	dest = my_ylookup[yl] + my_ofs[dc_x];
+	do
+	{
+		*dest = c;
+		dest += 80;
+	} while (count--);
+}
+
 void R_DrawSkyFlatY(void)
 {
 	int count; byte *dest; byte c;
@@ -479,6 +499,8 @@ void R_FHY_SetDrawers(void)
 		colfunc = basecolfunc = R_DrawColumnYLEA;
 	}
 #endif
+	flatcolfunc = R_DrawFlatColumnY;
+	wallcolfunc = fh_flatwalls ? flatcolfunc : colfunc;
 }
 
 
