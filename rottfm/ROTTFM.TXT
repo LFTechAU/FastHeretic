@@ -1,0 +1,52 @@
+LFTech ROTT FM 1.00
+===================
+
+Rise of the Triad v1.3 (Site License CD version, as sold on Steam)
+rebuilt from Apogee's GPL source, with FM music played the way Doom
+plays it: DMX's OPL2 driver logic and Doom's GENMIDI instrument bank.
+Same game, same songs, Doom/Heretic/Raptor-style Sound Blaster sound.
+
+Files
+-----
+ROTTFM.EXE   the game (put it in your ROTT directory, next to ROTT.EXE)
+DOS4GW.EXE   DOS extender ROTTFM.EXE needs (same directory or on PATH)
+
+Setup
+-----
+1. Copy ROTTFM.EXE and DOS4GW.EXE into your ROTT directory.
+2. In ROTT's SETUP, pick Sound Blaster (or Adlib) for music.
+3. Run ROTTFM instead of ROTT.
+
+The Doom instruments come from your own copy of Doom. ROTTFM looks for
+them in this order and uses the first one found:
+
+   ROTTFM -genmidi C:\DOOM2\DOOM2.WAD   (a WAD or a GENMIDI.OP2 file)
+   SET GENMIDI=C:\DOOM2\DOOM2.WAD      (in AUTOEXEC.BAT or a batch file)
+   GENMIDI.OP2 or DOOM2.WAD, DOOM.WAD, PLUTONIA.WAD, TNT.WAD,
+     DOOM1.WAD, HERETIC.WAD, HERETIC1.WAD, HEXEN.WAD in the ROTT dir
+   C:\DOOM2\DOOM2.WAD, C:\DOOM\DOOM2.WAD, C:\DOOM\DOOM.WAD,
+   C:\DOOMCD\DOOM.WAD, C:\ULTDOOM\DOOM.WAD, C:\DOOMSE\DOOM.WAD,
+   C:\GAMES\DOOM2\DOOM2.WAD, C:\GAMES\DOOM\DOOM.WAD
+
+The start-up text says which file it used:
+   LFTech ROTT FM 1.00: Doom instruments from C:\DOOM\DOOM.WAD
+
+If none is found, or you run ROTTFM -apogeefm, the music uses Apogee's
+own FM instruments, exactly like ROTT.EXE.
+
+Notes
+-----
+- OPL2 (9 voices), like Doom on any Sound Blaster. Works on the
+  original Sound Blaster, SB Pro, SB16 and Adlib.
+- ROTT's songs use MIDI channels 1-10 on FM cards; that is unchanged.
+- The Doom driver plays a bit louder than Apogee's; turn the music
+  volume down in ROTT's sound menu if it covers the effects.
+- General MIDI, Sound Canvas, GUS and AWE32 music are unchanged.
+- If ROTT says "This version of ROTT has been modified" at start-up,
+  press a key. The Steam ROTT.EXE shows the same message in DOSBox.
+
+Source code (GPL): github.com/LFTechAU/FastHeretic, folder rottfm.
+Built with OpenWatcom 2 from the Apogee 2002 source release as restored
+by the gamesrc-ver-recreation project. DMX-style playback follows
+Chocolate Doom's OPL music code. No id Software or Apogee game data is
+included.
