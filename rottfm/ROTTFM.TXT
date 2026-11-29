@@ -1,4 +1,4 @@
-LFTech ROTT FM 1.00
+LFTech ROTT FM 1.01
 ===================
 
 Rise of the Triad v1.3 (Site License CD version, as sold on Steam)
@@ -29,7 +29,7 @@ them in this order and uses the first one found:
    C:\GAMES\DOOM2\DOOM2.WAD, C:\GAMES\DOOM\DOOM.WAD
 
 The start-up text says which file it used:
-   LFTech ROTT FM 1.00: Doom instruments from C:\DOOM\DOOM.WAD
+   LFTech ROTT FM 1.01: Doom instruments from C:\DOOM\DOOM.WAD
 
 If none is found, or you run ROTTFM -apogeefm, the music uses Apogee's
 own FM instruments, exactly like ROTT.EXE.

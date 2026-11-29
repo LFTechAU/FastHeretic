@@ -224,7 +224,7 @@ void main ()
          extern char *AL_GetFMInstruments( void );
          char *fm = AL_GetFMInstruments();
          if ( ( fm != NULL ) && ( status1 == 0 ) && ( !quiet ) )
-            printf( "LFTech ROTT FM 1.00: Doom instruments from %s\n", fm );
+            printf( "LFTech ROTT FM 1.01: Doom instruments from %s\n", fm );
          }
          }
       else if ( IS8250 )
