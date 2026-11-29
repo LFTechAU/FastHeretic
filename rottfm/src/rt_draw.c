@@ -2447,7 +2447,7 @@ void InterpolateDoor (visobj_t * plane)
          {
          if ((i>=0 && i<viewwidth) && (bot!=0) && (posts[i].wallheight<=(height>>DHEIGHTFRACTION)) )
             {
-            dc_invscale=height<<(10-HEIGHTFRACTION-DHEIGHTFRACTION);
+            dc_invscale=height>>(HEIGHTFRACTION+DHEIGHTFRACTION-10); // LFTech: was a negative left shift (Watcom 10 shifted right)
             dc_iscale = 0xffffffffu/(unsigned)dc_invscale;
             dc_texturemid=((pheight-nominalheight+p->topoffset)<<SFRACBITS)+(SFRACUNIT>>1);
             sprtopoffset=centeryfrac - FixedMul(dc_texturemid,dc_invscale);
@@ -2573,7 +2573,7 @@ void InterpolateMaskedWall (visobj_t * plane)
          {
          if ((i>=0 && i<viewwidth) && (bot!=0) && (posts[i].wallheight<=(height>>DHEIGHTFRACTION)) )
             {
-            dc_invscale=height<<(10-HEIGHTFRACTION-DHEIGHTFRACTION);
+            dc_invscale=height>>(HEIGHTFRACTION+DHEIGHTFRACTION-10); // LFTech: was a negative left shift (Watcom 10 shifted right)
             dc_iscale = 0xffffffffu/(unsigned)dc_invscale;
             dc_texturemid=((pheight-nominalheight+topoffset)<<SFRACBITS)+(SFRACUNIT>>1);
             sprtopoffset=centeryfrac - FixedMul(dc_texturemid,dc_invscale);
