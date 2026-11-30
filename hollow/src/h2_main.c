@@ -29,7 +29,7 @@
 
 // MACROS ------------------------------------------------------------------
 
-#define CONFIG_FILE_NAME "hollow.cfg"
+#define CONFIG_FILE_NAME "lytel.cfg"
 #define MAXWADFILES 20
 
 // TYPES -------------------------------------------------------------------
@@ -145,7 +145,7 @@ static char *wadfiles[MAXWADFILES] =
 #else
 static char *wadfiles[MAXWADFILES] =
 {
-	"hollow.wad"
+	"lytel.wad"
 };
 #endif
 static execOpt_t ExecOptions[] =
@@ -333,6 +333,7 @@ void H2_Main(void)
 	M_LoadDefaults(CONFIG_FILE_NAME);
 	{
 		extern int fh_textstartup;
+		fh_textstartup = 0;	// Lytelfort: always the picture loading screen
 #ifdef FH_BACKBUF
 		fh_textstartup = 1;	// these cards can't show the 640x480 picture
 #endif

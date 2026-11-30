@@ -71,7 +71,7 @@ static void Open(boolean open)
 	if (open)
 	{
 		if (!con_count)
-			Print(true, "HOLLOW CONSOLE.  TYPE HELP FOR COMMANDS.");
+			Print(true, "LYTELFORT CONSOLE.  TYPE HELP FOR COMMANDS.");
 		if (!netgame && !demoplayback && !paused)
 		{
 			paused = true;

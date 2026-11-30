@@ -23,9 +23,16 @@
 	#define O_BINARY 0
 #endif
 #include "h2def.h"
+#include <stdio.h>
 #include <fcntl.h>
 #include <stdarg.h>				// Needed for next as well as dos
 #include "st_start.h"
+#ifdef __WATCOMC__
+#include <conio.h>
+#define BITPLANE_HM(p) (outp(0x3c4, 2), outp(0x3c5, (p)))
+#endif
+static int hm_barsteps;
+static void HM_BarTo(int step);
 
 
 // MACROS ------------------------------------------------------------------
@@ -159,7 +166,7 @@ void FH_TextTitle(void)
 	union REGS r;
 	unsigned short *vram;
 	unsigned short attr;
-	static const char title[] = "HOLLOW";
+	static const char title[] = "LYTELFORT";
 	int mode, i;
 
 	if (debugmode || !fh_textstartup || !isatty(1))
@@ -263,15 +270,53 @@ void ST_Init(void)
 		SlamHR(bitmap);
 		FadeToPaletteHR(pal);
 		Z_Free(buffer);
+		{	// Lytelfort: size the loading bar from the WAD (one ST_Progress
+			// per 32 textures and per 128 sprites, as in R_InitData)
+			int l, i, n = 0;
+			l = W_CheckNumForName("TEXTURE1");
+			if (l >= 0)
+				n += (*(int *)W_CacheLumpNum(l, PU_CACHE) + 31) / 32;
+			l = W_CheckNumForName("S_START");
+			i = W_CheckNumForName("S_END");
+			if (l >= 0 && i > l)
+				n += (i - l - 1 + 127) / 128;
+			hm_barsteps = n > 0 ? n : 1;
+		}
 	}
 #endif
 }
 
 
+void HM_StartupEnd(void)
+{
+#ifdef __WATCOMC__
+	if (fh_textstartup || debugmode)
+		return;
+	HM_BarTo(hm_barsteps);		// Lytelfort: the bar ends full
+#ifdef HOLLOW_DEVLUMPS
+	if (M_CheckParm("-hmstshot"))
+	{	// development: dump the four VGA planes of the loading screen
+		FILE *f = fopen("STSHOT.RAW", "wb");
+		int p;
+		if (f)
+		{
+			for (p = 0; p < 4; p++)
+			{
+				outp(0x3ce, 4);
+				outp(0x3cf, p);
+				fwrite((char *)0xA0000, 1, 38400, f);
+			}
+			fclose(f);
+		}
+	}
+#endif
+#endif
+}
+
 void ST_Done(void)
 {
 #ifdef __WATCOMC__
-	if (fh_textstartup)
+	if (fh_textstartup || debugmode)
 		return;
 	ClearScreenHR();
 #endif
@@ -318,6 +363,47 @@ void ST_UpdateNetNotches(int notchPosition)
 //
 //==========================================================================
 
+// Lytelfort: the loading screen's bar (see wad/lib/startup.py BAR) fills
+// in from the left, one slice per ST_Progress call
+#define HM_BAR_X0	64
+#define HM_BAR_X1	576
+#define HM_BAR_Y0	432
+#define HM_BAR_Y1	448
+
+static void HM_FillHR(int x0, int x1, int y0, int y1, int color)
+{
+#ifdef __WATCOMC__
+	int y, p;
+	for (p = 0; p < 4; p++)
+	{
+		BITPLANE_HM(1 << p);
+		for (y = y0; y < y1; y++)
+			memset((char *)0xA0000 + y*(640/8) + (x0>>3), (color >> p) & 1 ? 0xff : 0,
+				(x1 - x0) >> 3);
+	}
+	BITPLANE_HM(15);
+#endif
+}
+
+static void HM_BarTo(int step)
+{
+	static int drawn = HM_BAR_X0;
+	int x;
+
+	if (hm_barsteps <= 0)
+		return;
+	x = HM_BAR_X0 + ((HM_BAR_X1 - HM_BAR_X0) * step / hm_barsteps & ~7);
+
+	if (x > HM_BAR_X1)
+		x = HM_BAR_X1;
+	if (x <= drawn)
+		return;
+	HM_FillHR(drawn, x, HM_BAR_Y0, HM_BAR_Y0 + 4, 14);		// gold
+	HM_FillHR(drawn, x, HM_BAR_Y0 + 4, HM_BAR_Y1 - 4, 13);	// ember
+	HM_FillHR(drawn, x, HM_BAR_Y1 - 4, HM_BAR_Y1, 12);		// red
+	drawn = x;
+}
+
 void ST_Progress(void)
 {
 #ifdef __WATCOMC__
@@ -337,12 +423,8 @@ void ST_Progress(void)
 	}
 	else
 	{
-		if(notchPosition<ST_MAX_NOTCHES)
-		{
-			ST_UpdateNotches(notchPosition);
-			S_StartSound(NULL, SFX_STARTUP_TICK);
-			notchPosition++;
-		}
+		notchPosition++;
+		HM_BarTo(notchPosition);
 	}
 #else
 	printf(".");

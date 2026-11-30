@@ -166,9 +166,10 @@ class Map:
                 T = self.sectors[sj]
                 flags = ML_TWOSIDED | attr.get('flags', 0) | attr2.get('flags', 0)
                 f_up = attr.get('upper', S.upper if T.ceil < S.ceil else '-')
-                f_lo = attr.get('lower', S.lower if T.floor > S.floor else '-')
+                # a step's face is made of the raised sector's material
+                f_lo = attr.get('lower', T.lower if T.floor > S.floor else '-')
                 b_up = attr2.get('upper', T.upper if S.ceil < T.ceil else '-')
-                b_lo = attr2.get('lower', T.lower if S.floor > T.floor else '-')
+                b_lo = attr2.get('lower', S.lower if S.floor > T.floor else '-')
                 s0 = side(si, f_up, f_lo, attr.get('mid', '-'), attr.get('xoff', 0), attr.get('yoff', 0))
                 s1 = side(sj, b_up, b_lo, attr2.get('mid', '-'), attr2.get('xoff', 0), attr2.get('yoff', 0))
                 lines.append((verts[a], verts[b], flags, attr.get('special', 0) or attr2.get('special', 0),

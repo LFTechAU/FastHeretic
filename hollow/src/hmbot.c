@@ -5,6 +5,7 @@
 //     x y          walk to the point
 //     x y use      walk to the point, then press use (doors)
 //     x y wait N   walk to the point, then hold still for N tics
+//     x y exit     walk to the point (over an exit line) until the map changes
 // Monsters in sight are fought first: melee classes close in, ranged classes
 // keep their distance and strafe. Recording ends a second after the last
 // waypoint. Only built with HOLLOW_DEVLUMPS; the recorded ticcmds play back in
@@ -21,8 +22,9 @@
 #define MAXWP 64
 
 boolean hm_bot;
-static int nwp, cur, endwait, holdtics, usetics, stuck, lastx, lasty;
-static int wpx[MAXWP], wpy[MAXWP], wpuse[MAXWP], wpwait[MAXWP];
+static int nwp, cur, endwait, holdtics, usetics, stuck, bestdist = 0x7fff;
+static int wpx[MAXWP], wpy[MAXWP], wpuse[MAXWP], wpwait[MAXWP], wpexit[MAXWP];
+static int botmap = -1, lastcur = -1;
 
 extern boolean G_CheckDemoStatus(void);
 extern boolean demorecording;
@@ -47,6 +49,7 @@ void HM_BotInit(void)
 			continue;
 		wpuse[nwp] = !strcmp(word, "use");
 		wpwait[nwp] = !strcmp(word, "wait") ? n : 0;
+		wpexit[nwp] = !strcmp(word, "exit");
 		nwp++;
 	}
 	fclose(f);
@@ -111,6 +114,13 @@ void HM_BotTiccmd(ticcmd_t *cmd)
 		return;
 	}
 
+	if (botmap != gamemap)
+	{	// arrived on a new map: an exit waypoint is done
+		if (botmap >= 0 && cur < nwp && wpexit[cur])
+			cur++;
+		botmap = gamemap;
+		stuck = 0;
+	}
 	melee = p->class == PCLASS_FIGHTER || (p->class == PCLASS_CLERIC && p->readyweapon == WP_FIRST);
 	t = FindTarget(mo);
 	if (t)
@@ -158,10 +168,16 @@ void HM_BotTiccmd(ticcmd_t *cmd)
 			cur++;
 		return;
 	}
+	if (cur != lastcur)
+	{
+		lastcur = cur;
+		bestdist = 0x7fff;
+		stuck = 0;
+	}
 	dist = P_AproxDistance((wpx[cur]<<FRACBITS) - mo->x, (wpy[cur]<<FRACBITS) - mo->y) >> FRACBITS;
 	diff = TurnTo(cmd, mo, R_PointToAngle2(mo->x, mo->y, wpx[cur]<<FRACBITS, wpy[cur]<<FRACBITS),
 		0x500);
-	if (dist < 24)
+	if (dist < 24 && !wpexit[cur])
 	{
 		if (wpuse[cur])
 			usetics = 30;
@@ -169,25 +185,28 @@ void HM_BotTiccmd(ticcmd_t *cmd)
 			holdtics = wpwait[cur];
 		else
 			cur++;
+		bestdist = 0x7fff;
 		return;
 	}
 	if (diff < 0x1800)
 		cmd->forwardmove = dist > 64 ? 0x28 : 0x18;
 	else if (diff < 0x3000)
 		cmd->forwardmove = 0x0c;
-	// give up on a waypoint we can't reach (blocked by a pickup or corpse)
-	if ((mo->x >> FRACBITS) == lastx && (mo->y >> FRACBITS) == lasty && cmd->forwardmove)
+	// not getting closer (a closed door, a wall in the way)? press use now
+	// and then, and give up on the waypoint after a while
+	if (dist < bestdist - 8)
 	{
-		if (++stuck > 70)
-		{
-			stuck = 0;
-			cur++;
-		}
-	}
-	else
+		bestdist = dist;
 		stuck = 0;
-	lastx = mo->x >> FRACBITS;
-	lasty = mo->y >> FRACBITS;
+	}
+	else if (++stuck > 105)
+	{
+		stuck = 0;
+		bestdist = 0x7fff;
+		cur++;
+	}
+	else if (stuck % 35 == 20)
+		cmd->buttons |= BT_USE;
 }
 
 #endif

@@ -968,7 +968,7 @@ static void DrawOptions3Menu(void)
 	MN_DrTextB(fh_flatweapon ? "FLAT" : "FULL", 180, 110);
 	MN_DrTextB(fh_flatsky ? "FLAT" : "NORMAL", 180, 130);
 	MN_DrTextB(ghosts[fh_notrans], 180, 150);
-	MN_DrTextA("HOLLOW DEV - FASTHEXEN V" FH_VERSION " ENGINE", 40, 190);
+	MN_DrTextA("LYTELFORT DEV - FASTHEXEN V" FH_VERSION " ENGINE", 40, 190);
 }
 
 static void DrawOptions4Menu(void)
@@ -983,7 +983,7 @@ static void DrawOptions4Menu(void)
 			fh_cpunames[fh_cpusel]);
 		MN_DrTextA(buf, 130, 115);
 	}
-	MN_DrTextA("HOLLOW DEV - FASTHEXEN V" FH_VERSION " ENGINE", 40, 190);
+	MN_DrTextA("LYTELFORT DEV - FASTHEXEN V" FH_VERSION " ENGINE", 40, 190);
 }
 
 void FH_CycleDetail(void)

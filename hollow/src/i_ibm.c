@@ -1525,6 +1525,10 @@ void I_InitGraphics(void)
 	{
 		return;
 	}
+	{	// Lytelfort: finish the loading screen's bar before leaving it
+		extern void HM_StartupEnd(void);
+		HM_StartupEnd();
+	}
 #if (APPVER_HEXENREV < AV_HR_HEX11A)
 	grmode = true;
 #endif
@@ -2455,7 +2459,7 @@ void I_Quit(void)
 #if (APPVER_HEXENREV < AV_HR_HEXDEMOA)
 	printf("HEXEN: program exited normally.\n");
 #elif (APPVER_HEXENREV < AV_HR_HEX10A)
-	printf("Hollow\n");
+	printf("Lytelfort\n");
 #elif (APPVER_HEXENREV < AV_HR_HEX11A)
 	printf("\nHollow\n");
 #else

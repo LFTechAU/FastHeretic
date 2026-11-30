@@ -1,10 +1,16 @@
-Title-screen demos (DEMO1 Warden, DEMO2 Hexblade, DEMO3 Emberwright), all on MAP01.
+Title-screen demos for Lytelfort, recorded by the development bot in
+hollow/src/hmbot.c (dev builds only, HMDEFS=-dHOLLOW_DEVLUMPS):
 
-They are recorded by the development bot in hollow/src/hmbot.c (dev builds only,
-HMDEFS=-dHOLLOW_DEVLUMPS), which walks route1.txt and fights what it sees:
+  DEMO1  Hexblade, MAP01 Little Fort: a tour of the fort, picks up the
+         crossbow at the smithy, out through the gate
+         LYTEL -warp 1 -skill 2 -class 1 -nosound -hmbot ROUTE-FORT.TXT -record DEMO1
+  DEMO2  Warden, MAP02 The Moor Road
+         LYTEL -warp 2 -skill 2 -class 0 -nosound -hmbot ROUTE-MOOR.TXT -record DEMO2
+  DEMO3  Emberwright, MAP03 The Barrow Fields (and the west barrow)
+         LYTEL -warp 3 -skill 2 -class 2 -nosound -hmbot ROUTE-BARROWS.TXT -record DEMO3
 
-  HOLLOW.EXE -warp 1 -skill 2 -class 0 -nosound -hmbot ROUTE1.TXT -record DEMO1
-
-(class 1 -> DEMO2, class 2 -> DEMO3). Copy the .LMP files here and rerun mkwad.py.
-A demo stores only the player's inputs, so any change to MAP01, monster or
-weapon behaviour, or the RPG rules desyncs it: re-record all three afterwards.
+Route lines: "x y", "x y use", "x y wait N", "x y exit". Copy the .LMP files
+here and rerun mkwad.py. A demo stores only the player's inputs, so any change
+to those maps' geometry or things, monster or weapon behaviour, or the RPG
+rules desyncs it: re-record afterwards. (Lighting and art changes are safe.)
+A Hexen demo ends when its level is completed.

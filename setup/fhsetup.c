@@ -20,9 +20,9 @@
 #include <i86.h>
 
 #if defined(HOLLOW)
-// HMSETUP.EXE: Hollow (FastHexen engine) and HOLLOW.CFG
-#define CFGNAME "HOLLOW.CFG"
-#define GAMENAME "Hollow"
+// LFSETUP.EXE (built as hmsetup.exe): Lytelfort (FastHexen engine) and LYTEL.CFG
+#define CFGNAME "LYTEL.CFG"
+#define GAMENAME "Lytelfort"
 #define VERSION "dev"
 #define X(n) ((n) >= 10 ? (n) + 1 : (n))
 #elif defined(FH_HEXEN)
@@ -356,8 +356,10 @@ static item_t items[] = {
 		"Frames per second in the corner of the screen."},
 	{"Wait for retrace", "fh_vsync", 0, onoff, N(onoff),
 		"Stops tearing, but caps the frame rate to the monitor."},
+#ifndef HOLLOW	// Lytelfort always shows its own loading screen
 	{"Text startup", "fh_textstartup", 0, onoff, N(onoff),
 		"Doom-style scrolling text at startup instead of Raven's loading screen."},
+#endif
 	{"Detail", "fh_detail", 0, detail, N(detail),
 		"Low halves the columns, Potato quarters them. Also in the game's menu."},
 };

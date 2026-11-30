@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Build HOLLOW.WAD, the game's own data file, entirely from this folder:
+"""Build LYTEL.WAD (Lytelfort), the game's own data file, entirely from this folder:
 procedural/placeholder art, synthesised sounds, composed music, maps.
 
-    python3 mkwad.py [-o HOLLOW.WAD] [--preview DIR]
+    python3 mkwad.py [-o LYTEL.WAD] [--preview DIR]
 """
 import argparse, os, struct, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from lib import pal, tex, spr, gfx, sfx, mus, items, pickups, monsters, fpweapons, characters, info as infomod   # noqa: E402
+from lib import pal, tex, spr, gfx, sfx, mus, items, pickups, startup, monsters, fpweapons, characters, info as infomod   # noqa: E402
 from lib.wad import Wad, patch, flat, raw                      # noqa: E402
 
 # ------------------------------------------------------------------ textures
@@ -22,6 +22,8 @@ WALLS = {
     'DOORTRAK': (16, 128, lambda: tex.metal(128, 16, rivets=0)),
     'WOODWALL': (64, 128, lambda: tex.planks(128, 64, 4, seed=8)),
     'IRONWALL': (64, 64, lambda: tex.metal(64, 64)),
+    'EARTHWAL': (64, 128, lambda: np.concatenate([tex.grass(seed=29)[:16], tex.dirt(seed=27),
+                                                   tex.dirt(seed=28)[:48]], 0)),
     'SKY1':     (256, 128, lambda: tex.sky(128, 256)),
 }
 WALLS['SKY2'] = WALLS['SKY1']
@@ -136,17 +138,50 @@ end
 end
 """
 
-MAPINFO = """map 1 "Abbey Gate"
+MAPINFO = """map 1 "Little Fort"
 warptrans 1
 next 2
 cluster 1
 sky1 SKY1 0
 
-map 2 "The Undercroft"
+map 2 "The Moor Road"
 warptrans 2
-next 1
+next 3
 cluster 1
 sky1 SKY1 0
+
+map 3 "The Barrow Fields"
+warptrans 3
+next 4
+cluster 1
+sky1 SKY1 0
+
+map 4 "The Barrow-Lord's Tomb"
+warptrans 4
+next 5
+cluster 1
+sky1 SKY1 0
+
+map 5 "Abbey Gate"
+warptrans 5
+next 1
+cluster 2
+sky1 SKY1 0
+"""
+
+
+CLUS1MSG = """THE BARROW-LORD FALLS, AND THE DEAD
+ON THE MOOR LIE STILL AGAIN.
+
+BUT HIS BONES WERE NOT WHAT THE FOUNDERS
+SEALED BENEATH LITTLE FORT. IN HIS TOMB
+YOU FIND THE OLD WARDENS' MARK SCRATCHED
+INTO THE STONE, AND A ROAD THAT RUNS ON
+UNDER THE MOOR TOWARD THE ABBEY, WHERE
+THE BELLS HAVE NOT RUNG FOR A MONTH.
+
+WHATEVER IS WAKING BELOW THE HILL, IT
+IS CALLING ITS SERVANTS HOME.
 """
 
 
@@ -247,8 +282,8 @@ def ui(w):
         P(n, G.q(tex.ramp_rgb('gold', np.full((hh, ww), 0.35))))
     w.add('F_022', flat(tex.q(tex.blocks(64, 64, 4, 2, 'cstone', seed=77) * 0.6)))  # view border fill
     # menu
-    title = np.full((56, 220), -1, np.int32)
-    G.text_on(title, 'HOLLOW', 110, 6, 40, 'gold')
+    title = np.full((56, 260), -1, np.int32)
+    G.text_on(title, 'LYTELFORT', 130, 10, 30, 'gold')
     P('M_HTIC', title)
     P('M_FSLOT', G.q(G.box(18, 180)))
     P('M_SLCTR1', G.orb(7, 'fire'), left=0, top=0)
@@ -266,7 +301,7 @@ def ui(w):
             img = spr.shape('monster', 32, 56, rr, k, 0)
             P('M_%sWALK%d' % (c, k + 1), img)
     # full-screen pictures
-    w.add('TITLE', raw(G.text_on(gfx.fullscreen('title'), 'HOLLOW', 160, 6, 40, 'gold')))
+    w.add('TITLE', raw(startup.title320()))         # the loading-screen art, in the game palette
     w.add('MENUBG', raw(gfx.fullscreen('title')))
     for n in ('INTERPIC', 'CREDIT', 'FINALE1', 'FINALE2', 'FINALE3'):
         w.add(n, raw(gfx.fullscreen('interpic' if n == 'INTERPIC' else 'credit', seed=len(n))))
@@ -275,8 +310,8 @@ def ui(w):
     w.add('TALLYLFT', patch(G.q(G.panel(100, 20, seed=10)), 0, 0))
     for i in range(1, 4):
         w.add('WIN%dMSG' % i, b'THE DARKNESS BELOW THE ABBEY IS BROKEN.\n\nFOR NOW.\n')
-    for i in range(1, 6):
-        w.add('CLUS%dMSG' % i, b'THE PATH LEADS DEEPER\nINTO THE HOLLOW.\n')
+    for i in range(2, 6):
+        w.add('CLUS%dMSG' % i, b'THE PATH LEADS DEEPER\nUNDER THE HILL.\n')
 
 
 def build(out, preview=None):
@@ -293,14 +328,14 @@ def build(out, preview=None):
     # sound volume by distance (MAX_SND_DIST 2025): full to 160, then falls off
     d = np.arange(2025)
     w.add('SNDCURVE', np.where(d < 160, 127, np.clip(127 * (1 - (d - 160) / 1865.0), 0, 127)).astype(np.uint8).tobytes())
-    w.add('STARTUP', bytes(48 + 153600))   # 640x480x16 graphical startup (unused: text startup)
+    w.add('STARTUP', startup.lump()[0])    # 640x480x16 loading screen (lib/startup.py)
     w.add('MAPINFO', MAPINFO.encode())
     w.add('ANIMDEFS', ANIMDEFS.encode())
     w.add('SNDSEQ', SNDSEQ.encode())
     # sounds
     tags = sound_tags()
     sndinfo, sl = sfx.build(tags)
-    sndinfo += '\n$MAP 1 HMMOOR\n$MAP 2 HMCRYPT\n'
+    sndinfo += '\n$MAP 1 HMTITLE\n$MAP 2 HMMOOR\n$MAP 3 HMMOOR\n$MAP 4 HMCRYPT\n$MAP 5 HMCRYPT\n'
     w.add('SNDINFO', sndinfo.encode())
     for n, d in sl:
         w.add(n, d)
@@ -313,13 +348,11 @@ def build(out, preview=None):
     ui(w)
     # maps
     sys.path.insert(0, os.path.join(HERE, 'maps'))
-    import map01
-    for n, d in map01.build().build():
-        w.add(n, d)
-    m2 = map01.build()
-    m2.name = 'MAP02'
-    for n, d in m2.build():
-        w.add(n, d)
+    import importlib
+    for i in range(1, 6):
+        for n, d in importlib.import_module('map%02d' % i).build().build():
+            w.add(n, d)
+    w.add('CLUS1MSG', CLUS1MSG.encode())
     textures(w)
     # title-screen demos, recorded with the dev bot (hollow/src/hmbot.c, demos/README)
     for i in (1, 2, 3):
@@ -347,7 +380,7 @@ def build(out, preview=None):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('-o', default=os.path.join(HERE, 'HOLLOW.WAD'))
+    ap.add_argument('-o', default=os.path.join(HERE, 'LYTEL.WAD'))
     ap.add_argument('--preview')
     a = ap.parse_args()
     build(a.o, a.preview)

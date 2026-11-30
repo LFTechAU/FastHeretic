@@ -1,73 +1,77 @@
-"""MAP01 test level: 'Abbey Gate' - moor courtyard, the abbey hall, stairs
-down to a flooded crypt. Placeholder layout for engine testing."""
-from lib.mapgen import DEFAULT_THING, Map, rectpts, spac, SPAC_USE, ML_REPEAT, ML_DONTPEGBOTTOM
-
-# Hexen thing numbers (engine actors, renamed/reskinned later)
-PLAYER1 = 1
-ETTIN = 10030
-AFRIT = 10060
-VIAL = 81
-MANA_BLUE = 122
-MANA_GREEN = 124
-TORCH = 54
-
-DOOR_RAISE = 12
-
-
-def door(m, x0, y0, x1, y1, floor, tex='DOOR1', horizontal=True):
-    """a door sector between two rooms; horizontal = the door runs along x"""
-    use = dict(special=DOOR_RAISE, args=(0, 16, 150), flags=spac(SPAC_USE) | ML_REPEAT,
-               upper=tex, face='out')
-    jamb = dict(flags=ML_DONTPEGBOTTOM, mid='DOORTRAK')
-    # rect edges: 0 left, 1 top, 2 right, 3 bottom
-    edges = {1: use, 3: use, 0: jamb, 2: jamb} if horizontal else {0: use, 2: use, 1: jamb, 3: jamb}
-    return m.rect(x0, y0, x1, y1, floor=floor, ceil=floor, ftex='WOODFLR', ctex='STONEFLR',
-                  light=128, wall='DOORTRAK', edges=edges)
+"""MAP01 'Little Fort': the hill-fort on the edge of the moor, the home base
+of Act 1. Gatehouse to the south (out to the moor road), the keep to the
+north, the chapel to the west, the smithy to the east, the waystone and the
+well in the courtyard. No monsters: the fort is safe ground."""
+from lib.mapgen import Map, rectpts
+from common import *
 
 
 def build():
     m = Map('MAP01')
-    # moor courtyard under the night sky
-    m.sector([(0, 0), (0, 768), (320, 768), (320, 384), (448, 384), (448, 768), (768, 768), (768, 0)],
-             floor=0, ceil=256, ftex='GRASS1', ctex='F_SKY', light=176, wall='STONEBLK')
-    # a raised cobbled path in the courtyard
-    m.rect(320, 384, 448, 768, floor=4, ceil=256, ftex='CBLSTONE', ctex='F_SKY', light=176)
-    # the gate porch: a low stone arch in front of the door
-    m.rect(320, 768, 448, 800, floor=8, ceil=136, ftex='CBLSTONE', ctex='STONEFLR', light=160)
-    # the abbey hall
-    m.rect(128, 816, 640, 1328, floor=8, ceil=192, ftex='WOODFLR', ctex='STONEFLR', light=176,
-           wall='BRICKWAL')
-    door(m, 320, 800, 448, 816, 8)
-    # stairs down to the crypt
-    for i in range(4):
-        y = 1328 + i * 24
-        m.rect(320, y, 448, y + 24, floor=-16 - i * 24, ceil=160 - i * 24, ftex='STONEFLR',
-               ctex='STONEFLR', light=160 - i * 4, wall='CRYPTWAL')
-    # the flooded crypt
-    m.rect(192, 1424, 576, 1808, floor=-96, ceil=64, ftex='STONEFLR', ctex='STONEFLR', light=144,
-           wall='CRYPTWAL', holes=[rectpts(288, 1536, 480, 1712)])
-    m.rect(288, 1536, 480, 1712, floor=-112, ceil=64, ftex='X_001', ctex='STONEFLR', light=144,
-           wall='CRYPTWAL')
+    # ---- courtyard: the hilltop inside the walls, with the inner buildings
+    # cut out as holes and corner towers left solid
+    towers = [rectpts(32, 32, 192, 192), rectpts(1344, 32, 1504, 192)]
+    chapel_out = rectpts(176, 384, 464, 816)
+    smithy = rectpts(1184, 400, 1408, 704)
+    plaza = rectpts(640, 448, 896, 704)
+    well = rectpts(1024, 224, 1088, 288)
+    beds = [rectpts(256, 896, 448, 1024), rectpts(1088, 896, 1280, 1024)]
+    m.sector(rectpts(0, 0, 1536, 1088), floor=0, ceil=320, ftex='GRASS1', ctex='F_SKY',
+             light=168, wall='STONEBLK',
+             holes=towers + [chapel_out, smithy, plaza, well] + beds)
+    # garden beds of dark earth
+    for b in beds:
+        m.sector(b, floor=0, ceil=320, ftex='DIRT1', ctex='F_SKY', light=160)
 
-    import os
-    st = os.environ.get('HM_START')   # 'x,y,angle' for test screenshots
-    sx, sy, sa = map(int, st.split(',')) if st else (384, 96, 90)
-    m.thing(sx, sy, PLAYER1, angle=sa)
-    m.thing(150, 600, ETTIN, angle=0)
-    m.thing(620, 620, ETTIN, angle=180)
-    m.thing(260, 1100, AFRIT, angle=270)
-    m.thing(520, 1100, AFRIT, angle=270)
-    m.thing(250, 1500, ETTIN, angle=90)
-    m.thing(520, 1760, ETTIN, angle=270)
-    # each class finds its second weapon on the cobbled path
-    base = DEFAULT_THING & ~(32 | 64 | 128)
-    m.thing(384, 300, 8010, angle=90, flags=base | 32)     # Warden: bearded axe
-    m.thing(384, 300, 10, angle=90, flags=base | 64)       # Hexblade: heavy crossbow
-    m.thing(384, 300, 53, angle=90, flags=base | 128)      # Emberwright: frost shards
-    m.thing(384, 1000, VIAL)
-    m.thing(200, 900, MANA_BLUE)
-    m.thing(560, 900, MANA_GREEN)
-    m.thing(384, 1460, VIAL)
-    for x, y in ((140, 840), (628, 840), (140, 1316), (628, 1316)):
+    # ---- waystone plaza with the standing stone in the middle
+    m.sector(plaza, floor=4, ceil=320, ftex='CBLSTONE', ctex='F_SKY', light=176,
+             holes=[rectpts(752, 560, 784, 592)])
+    m.rect(752, 560, 784, 592, floor=96, ceil=320, ftex='STONEFLR', ctex='F_SKY', light=255,
+           wall='IRONWALL')
+
+    # ---- the well
+    m.sector(well, floor=-12, ceil=320, ftex='X_001', ctex='F_SKY', light=168, wall='STONEBLK')
+
+    # ---- chapel (west): stone hall with a raised altar end
+    m.rect(192, 400, 448, 800, floor=8, ceil=224, ftex='STONEFLR', ctex='STONEFLR', light=144,
+           wall='BRICKWAL', holes=[rectpts(224, 720, 416, 784)])
+    m.rect(224, 720, 416, 784, floor=24, ceil=224, ftex='CBLSTONE', ctex='STONEFLR', light=200,
+           wall='BRICKWAL')
+    door(m, 448, 560, 464, 624, 8, horizontal=False)
+
+    # ---- smithy (east): a low open-sided forge shed with the hearth
+    m.sector(smithy, floor=0, ceil=112, ftex='DIRT1', ctex='WOODFLR', light=176, wall='WOODWALL',
+             holes=[rectpts(1312, 480, 1392, 624)])
+    m.rect(1312, 480, 1392, 624, floor=32, ceil=112, ftex='X_005', ctex='WOODFLR', light=240,
+           wall='STONEBLK')
+
+    # ---- keep (north): steps, a door, the great hall with the lord's dais
+    m.rect(704, 1088, 832, 1120, floor=8, ceil=320, ftex='CBLSTONE', ctex='F_SKY', light=168)
+    door(m, 704, 1120, 832, 1136, 16)
+    m.rect(512, 1136, 1024, 1536, floor=16, ceil=200, ftex='WOODFLR', ctex='STONEFLR', light=152,
+           wall='BRICKWAL', holes=[rectpts(640, 1408, 896, 1504)])
+    m.rect(640, 1408, 896, 1504, floor=32, ceil=200, ftex='STONEFLR', ctex='STONEFLR', light=184,
+           wall='BRICKWAL')
+
+    # ---- gatehouse (south) and the road out to the moor
+    m.rect(704, -160, 832, 0, floor=0, ceil=128, ftex='CBLSTONE', ctex='STONEFLR', light=136,
+           wall='STONEBLK')
+    door(m, 704, -176, 832, -160, 0)
+    m.rect(672, -512, 864, -176, floor=0, ceil=320, ftex='DIRT1', ctex='F_SKY', light=168,
+           wall='STONEBLK', edges={3: exit_edge(2, 0)})
+    m.rect(672, -560, 864, -512, floor=0, ceil=320, ftex='DIRT1', ctex='F_SKY', light=168)
+
+    # ---- things
+    m.thing(768, 1000, PLAYER1, angle=270)               # start: keep steps, facing the gate
+    m.thing(768, -400, PLAYER1, angle=90, args=(1,))     # back from the moor road
+    for x, y in ((528, 1300), (1008, 1300), (528, 1500), (1008, 1500), (208, 600), (432, 600),
+                 (720, -16), (816, -16)):
         m.thing(x, y, TORCH)
+    m.thing(320, 760, VIAL)
+    m.thing(1240, 460, ARMOR)
+    # the smith has a second weapon ready for each class
+    base = DEFAULT_THING & ~(32 | 64 | 128)
+    m.thing(1250, 600, 8010, angle=180, flags=base | 32)     # Warden: bearded axe
+    m.thing(1250, 600, 10, angle=180, flags=base | 64)       # Hexblade: hand crossbow
+    m.thing(1250, 600, 53, angle=180, flags=base | 128)      # Emberwright: frost shards
     return m
