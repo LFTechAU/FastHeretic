@@ -9,7 +9,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from lib import pal, tex, spr, gfx, sfx, mus, items, info as infomod   # noqa: E402
+from lib import pal, tex, spr, gfx, sfx, mus, items, monsters, info as infomod   # noqa: E402
 from lib.wad import Wad, patch, flat, raw                      # noqa: E402
 
 # ------------------------------------------------------------------ textures
@@ -208,6 +208,11 @@ def ui(w):
     chp[:, :2] = tex.ramp_rgb('gold', 0.5)
     chp[:, -2:] = tex.ramp_rgb('gold', 0.2)
     P('HMCHAR', G.q(chp))
+    # drop-down console (console.c): a tiling dark strip and a gold edge
+    cst = tex.ramp_rgb('cstone', 0.07 + tex.noise(10, 320, (1, 40), seed=77) * 0.05)
+    P('HMCONST', G.q(cst, 2))
+    cbt = np.stack([tex.ramp_rgb('gold', np.full(320, v)) for v in (0.75, 0.45, 0.15)])
+    P('HMCONBT', G.q(cbt, 0))
     P('PAUSED', G.text_on(np.full((24, 120), -1, np.int32), 'PAUSED', 60, 0, 18))
     P('ARTIBOX', G.q(G.box(28, 28, 'cstone', 0.05)))
     for s in ('wpslot0', 'wpslot1', 'wpslot2', 'wpfull0', 'wpfull1', 'wpfull2'):
@@ -319,10 +324,10 @@ def build(out, preview=None):
     # sprites
     inf = infomod.load()
     w.add('S_START')
-    own = items.build()
+    own = items.build() + monsters.build()
     for n, d in own:
         w.add(n, d)
-    for n, d in spr.build(infomod, inf, set(n for n, _ in own)):
+    for n, d in spr.build(infomod, inf, set(n for n, _ in own), skip=monsters.names()):
         w.add(n, d)
     w.add('S_END')
     flats(w)

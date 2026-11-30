@@ -96,6 +96,7 @@ static void DoTimeBomb(void);
 
 extern boolean automapactive;
 extern boolean MenuActive;
+extern boolean con_active;
 extern boolean askforquit;
 extern char *SavePath;
 
@@ -965,7 +966,7 @@ static void DrawAndBlit(void)
 			break;
 	}
 
-	if(paused && !MenuActive && !askforquit)
+	if(paused && !MenuActive && !askforquit && !con_active)
 	{
 		if(!netgame)
 		{
@@ -984,6 +985,12 @@ static void DrawAndBlit(void)
 
 	// Draw current message
 	DrawMessage();
+
+	// Hollow: drop-down console
+	{
+		extern void CON_Drawer(void);
+		CON_Drawer();
+	}
 
 	if (fh_quittic >= 0 && gamestate == GS_LEVEL)
 	{

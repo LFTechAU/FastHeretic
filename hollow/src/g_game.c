@@ -905,8 +905,13 @@ boolean G_Responder(event_t *ev)
 {
 	player_t *plr;
 	extern boolean MenuActive;
+	extern boolean CON_Responder(event_t *ev);
 
 	plr = &players[consoleplayer];
+	if(CON_Responder(ev))
+	{ // Hollow: drop-down console
+		return(true);
+	}
 	if(RPG_Responder(ev->type, ev->data1))
 	{ // Hollow: character screen
 		return(true);

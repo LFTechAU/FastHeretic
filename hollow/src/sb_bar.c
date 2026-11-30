@@ -3162,3 +3162,37 @@ static void HM_DrawBar(boolean force)
 	}
 	UpdateState |= I_STATBAR;
 }
+
+//==========================================================================
+//
+// SB_ConsoleCheat (Hollow): run one of the cheats above by name, for the
+// drop-down console. Returns false if the name is unknown.
+//
+//==========================================================================
+
+boolean SB_ConsoleCheat(char *name, char *arg)
+{
+	player_t *p = &players[consoleplayer];
+	Cheat_t c;
+
+	memset(&c, 0, sizeof(c));
+	if (arg)
+	{
+		c.args[0] = arg[0];
+		c.args[1] = arg[0] ? arg[1] : 0;
+	}
+	if (!strcmp(name, "god"))		CheatGodFunc(p, &c);
+	else if (!strcmp(name, "noclip"))	CheatNoClipFunc(p, &c);
+	else if (!strcmp(name, "weapons"))	CheatWeaponsFunc(p, &c);
+	else if (!strcmp(name, "health"))	CheatHealthFunc(p, &c);
+	else if (!strcmp(name, "keys"))		CheatKeysFunc(p, &c);
+	else if (!strcmp(name, "items"))	CheatArtifactAllFunc(p, &c);
+	else if (!strcmp(name, "quest"))	CheatPuzzleFunc(p, &c);
+	else if (!strcmp(name, "warp"))		CheatWarpFunc(p, &c);
+	else if (!strcmp(name, "kill"))		CheatMassacreFunc(p, &c);
+	else if (!strcmp(name, "restart"))	CheatInitFunc(p, &c);
+	else if (!strcmp(name, "ticker"))	CheatTickerFunc(p, &c);
+	else if (!strcmp(name, "reveal"))	CheatRevealFunc(p, &c);
+	else return false;
+	return true;
+}

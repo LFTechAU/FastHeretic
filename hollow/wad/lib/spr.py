@@ -101,7 +101,7 @@ def weapon(name, frame, seed):
     return patch(img, left=-(160 - w // 2), top=-(200 - 32 - h) + 32)
 
 
-def build(info_mod, info, have):
+def build(info_mod, info, have, skip=()):
     """returns list of (lumpname, data) for sprite frames not in `have`"""
     frames = info_mod.sprite_frames(info)
     owner = info_mod.sprite_owner(info)
@@ -109,6 +109,8 @@ def build(info_mod, info, have):
     dead = info_mod.death_frames(info)
     out = []
     for name in info['sprites']:
+        if name in skip:
+            continue
         seed = _hash(name)
         used = frames.get(name, ())
         # the engine wants every frame from A up to the last one used

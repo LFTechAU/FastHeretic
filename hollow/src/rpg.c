@@ -119,7 +119,6 @@ void RPG_KilledMonster(player_t *p, mobj_t *target)
 	xp = target->info->spawnhealth / 2;
 	if (xp < 1)
 		xp = 1;
-	p->rpg.xp += xp;
 	if (p->rpg.bonus[AFX_LIFEKILL] && p->mo && p->mo->health > 0)
 	{
 		gain = p->rpg.bonus[AFX_LIFEKILL];
@@ -131,6 +130,16 @@ void RPG_KilledMonster(player_t *p, mobj_t *target)
 			p->health = p->mo->health;
 		}
 	}
+	RPG_GiveXP(p, xp);
+}
+
+void RPG_GiveXP(player_t *p, int xp)
+{
+	char msg[80];
+
+	if (p->rpg.level <= 0)
+		RPG_NewPlayer(p);
+	p->rpg.xp += xp;
 	while (p->rpg.level < RPG_MAXLEVEL && p->rpg.xp >= RPG_XPForLevel(p->rpg.level+1))
 	{
 		p->rpg.level++;
@@ -204,6 +213,54 @@ static mobj_t *Toss(mobj_t *from, mobjtype_t type)
 	return mo;
 }
 
+// q: 0-7 unique, 8-59 rare, else magic
+static void MakeRelic(mobj_t *mo, int q)
+{
+	if (q < 8)
+	{
+		mo->special1 = (RQ_UNIQUE << 24) | (P_Random() % NUMUNIQUES);
+		P_SetMobjState(mo, S_HCHARM_UNIQUE);
+	}
+	else
+	{
+		int a1, a2 = 0, a3 = 0;
+
+		a1 = 1 + P_Random() % (NUMAFFIXES - 1);
+		if (q < 60)
+		{	// rare: three affixes
+			do a2 = 1 + P_Random() % (NUMAFFIXES - 1); while (a2 == a1);
+			do a3 = 1 + P_Random() % (NUMAFFIXES - 1); while (a3 == a1 || a3 == a2);
+			P_SetMobjState(mo, S_HCHARM_RARE);
+			mo->special1 = RQ_RARE << 24;
+		}
+		else if (P_Random() < 128)
+		{	// magic: one or two affixes
+			do a2 = 1 + P_Random() % (NUMAFFIXES - 1); while (a2 == a1);
+		}
+		mo->special1 |= (a1 << 16) | (Roll(a1) << 8);
+		mo->special2 = (a2 << 24) | ((a2 ? Roll(a2) : 0) << 16) | (a3 << 8) | (a3 ? Roll(a3) : 0);
+	}
+}
+
+// console: drop a relic (0 magic, 1 rare, 2 unique) or gold in front of the player
+void RPG_ConsoleDrop(player_t *p, int what, int amount)
+{
+	mobj_t *mo;
+
+	if (!p->mo)
+		return;
+	mo = Toss(p->mo, what == 3 ? MT_HGOLD : MT_HCHARM);
+	mo->momx = finecosine[p->mo->angle >> ANGLETOFINESHIFT] * 4;
+	mo->momy = finesine[p->mo->angle >> ANGLETOFINESHIFT] * 4;
+	if (what == 3)
+	{
+		mo->health = amount;
+		P_SetMobjState(mo, amount < 20 ? S_HGOLD_S : amount < 60 ? S_HGOLD_M : S_HGOLD_L);
+		return;
+	}
+	MakeRelic(mo, what == 2 ? 0 : what == 1 ? 20 : 200);
+}
+
 void RPG_DropLoot(mobj_t *target, player_t *killer)
 {
 	mobj_t *mo;
@@ -228,34 +285,7 @@ void RPG_DropLoot(mobj_t *target, player_t *killer)
 	chance = 10 + hp/40;
 	chance = chance * (100 + killer->rpg.bonus[AFX_MAGICFIND]) / 100;
 	if (P_Random() < chance)
-	{
-		mo = Toss(target, MT_HCHARM);
-		q = P_Random();
-		if (q < 8)
-		{
-			mo->special1 = (RQ_UNIQUE << 24) | (P_Random() % NUMUNIQUES);
-			P_SetMobjState(mo, S_HCHARM_UNIQUE);
-		}
-		else
-		{
-			int a1, a2 = 0, a3 = 0;
-
-			a1 = 1 + P_Random() % (NUMAFFIXES - 1);
-			if (q < 60)
-			{	// rare: three affixes
-				do a2 = 1 + P_Random() % (NUMAFFIXES - 1); while (a2 == a1);
-				do a3 = 1 + P_Random() % (NUMAFFIXES - 1); while (a3 == a1 || a3 == a2);
-				P_SetMobjState(mo, S_HCHARM_RARE);
-				mo->special1 = RQ_RARE << 24;
-			}
-			else if (P_Random() < 128)
-			{	// magic: one or two affixes
-				do a2 = 1 + P_Random() % (NUMAFFIXES - 1); while (a2 == a1);
-			}
-			mo->special1 |= (a1 << 16) | (Roll(a1) << 8);
-			mo->special2 = (a2 << 24) | ((a2 ? Roll(a2) : 0) << 16) | (a3 << 8) | (a3 ? Roll(a3) : 0);
-		}
-	}
+		MakeRelic(Toss(target, MT_HCHARM), P_Random());
 	// potions and mana
 	if (P_Random() < 28)
 		Toss(target, MT_HEALINGBOTTLE);
