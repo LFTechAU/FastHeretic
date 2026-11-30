@@ -303,43 +303,42 @@ MUZZLE = [V(0, 0, 0)]
 
 
 def crossbow(frame, bolt='steel', runes=0.0, recoil=0.0, flame=0.0):
-    """a heavy crossbow held low, pointing into the screen"""
-    f = unit(V(-0.42, 1, 0.28))
+    """a compact hand crossbow held low in the middle of the view, pointing
+    straight ahead, so it stays out of the way of the target"""
+    f = unit(V(0.0, 1, 0.3))
     up = V(0, 0, 1)
     side = unit(np.cross(f, up))
-    base = V(52, -30, 62) - f * recoil
+    base = V(29, -30, 40) - f * recoil        # rear of the stock
     R = np.stack([side, f, unit(np.cross(side, f))], 1)
-    P = [box(base + f * 30, (7, 45, 6), 'wood', 0.5, R=R, round=2.0, seed=2)]
-    P.append(box(base - f * 12 + V(0, 0, -6), (6, 14, 10), 'wood', 0.45, R=R, round=2.5))
-    P.append(box(base + f * 30 + V(0, 0, 6), (2.5, 42, 1.2), 'iron', 0.5, R=R, round=0.6))
-    front = base + f * 70 + V(0, 0, 4)
-    MUZZLE[0] = front + f * 6 + V(0, 0, 6)
-    for s in (-1, 1):     # the prod: two swept steel limbs
-        m = front + side * s * 30 - f * 6
-        t = front + side * s * 52 - f * 18
-        P.append(cap(front, m, 3.0, 'steel', 0.5, r1=2.4))
-        P.append(cap(m, t, 2.4, 'steel', 0.5, r1=1.6))
-        P.append(cap(t, base + f * (28 - recoil * 0.5) + V(0, 0, 7), 0.6, 'rope', 0.6))   # string
-    P.append(box(front, (5, 4, 5), 'iron', 0.5, R=R, round=1))
+    P = [box(base + f * 22, (3.6, 24, 2.6), "wood", 0.5, R=R, round=1.2, seed=2)]
+    P.append(box(base + f * 2 + V(0, 0, -4), (3.0, 5, 3.5), "wood", 0.45, R=R, round=1.6))  # grip
+    P.append(box(base + f * 24 + V(0, 0, 3.8), (1.5, 20, 0.8), 'iron', 0.5, R=R, round=0.4))
+    front = base + f * 46 + V(0, 0, 2)
+    MUZZLE[0] = front + f * 4 + V(0, 0, 4)
+    for s in (-1, 1):     # the prod: two short recurved steel limbs
+        m = front + side * s * 15 - f * 2
+        t = front + side * s * 26 - f * 10
+        P.append(cap(front, m, 1.8, 'steel', 0.5, r1=1.5))
+        P.append(cap(m, t, 1.5, 'steel', 0.5, r1=1.0))
+        P.append(cap(t, base + f * (20 - recoil * 0.5) + V(0, 0, 4.5), 0.4, 'rope', 0.6))   # string
+    P.append(box(front, (3, 2.5, 3), 'iron', 0.5, R=R, round=0.8))
     if bolt:
-        bb = base + f * 22 + V(0, 0, 8)
-        P.append(cap(bb, bb + f * 52, 1.8, 'wood', 0.55))
-        P.append(cone(bb + f * 52, bb + f * 62, 3.6, 0.2, bolt, 0.6,
+        bb = base + f * 18 + V(0, 0, 5)
+        P.append(cap(bb, bb + f * 30, 1.1, 'wood', 0.55))
+        P.append(cone(bb + f * 30, bb + f * 36, 2.2, 0.15, bolt, 0.6,
                       glow=1.0 if bolt in ('spell', 'ember') else 0.0))
         for s in (-1, 1):
-            P.append(tri(bb, bb + f * 8, bb + side * s * 3.5, 0.3, 'redcloth', 0.5))
+            P.append(tri(bb, bb + f * 5, bb + side * s * 2.2, 0.25, 'redcloth', 0.5))
         if flame:
-            for i in range(4):
-                c = bb + f * (56 + i * 3) + V(0, 0, 2 + i * 3)
-                P.append(sphere(c, 4 - i * 0.7, 'ember', 0.6, glow=1.0, smooth=1.0))
+            for i in range(3):
+                c = bb + f * (33 + i * 2) + V(0, 0, 1.5 + i * 2.2)
+                P.append(sphere(c, 2.8 - i * 0.6, 'ember', 0.6, glow=1.0, smooth=0.8))
     if runes:
         for i in range(3):
-            P.append(box(base + f * (10 + i * 14) + side * 7.2, (0.5, 3, 1.4), 'spell', 0.6,
+            P.append(box(base + f * (10 + i * 9) + side * 4.2, (0.4, 2, 1.0), 'spell', 0.6,
                          R=R, glow=runes))
-    # right hand on the grip, left hand under the fore-stock
-    P += arm(base - f * 10 + V(6, 0, -12), unit(DR + V(0.1, 0, 0)), unit(V(0, 0.35, 1)), 'hexblade', 13)
-    P += arm(base + f * 40 + V(-10, 0, -12), unit(DL + V(0.2, 0, -0.1)), unit(V(1, 0.2, 0)), 'hexblade',
-             13, fist=False, side='l')
+    # just the right hand on the grip, low at the bottom of the view
+    P += arm(base + V(5, -2, -24), unit(V(-0.35, 0.35, 0.87)), unit(V(0, 0.45, 1)), 'hexblade', 11)
     return P
 
 
@@ -348,7 +347,7 @@ def hex_crossbow(frame):
         return crossbow(frame, 'spell', runes={'A': 0.3, 'B': 0.7, 'C': 1.0}[frame])
     if frame == 'J':
         P = crossbow(frame, None, runes=1.0, recoil=8)
-        return P + [sphere(MUZZLE[0], 7, 'spell', 0.6, glow=1.0)]
+        return P + [sphere(MUZZLE[0], 4, 'spell', 0.6, glow=1.0)]
     if frame == 'K':
         return crossbow(frame, None, runes=0.4, recoil=3)
     raise KeyError(frame)
@@ -361,7 +360,7 @@ def hex_blaze(frame):
         return crossbow(frame, 'ember', flame=1.0, recoil=-6)
     if frame in 'EF':
         P = crossbow(frame, None, recoil=10)
-        burst = [sphere(MUZZLE[0] + V(-i * 4, 10 + i * 10, i * 3), 10 - i * 2 + (frame == 'F') * 4,
+        burst = [sphere(MUZZLE[0] + V(-i * 2, 6 + i * 7, i * 2), 5 - i + (frame == 'F') * 2,
                         'ember', 0.6, glow=1.0) for i in range(3)]
         return P + burst
     if frame == 'G':
