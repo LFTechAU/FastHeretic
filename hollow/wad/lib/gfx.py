@@ -122,7 +122,7 @@ def fullscreen(kind, seed=0):
     h, w = 200, 320
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float64)
     if kind == 'title':
-        img = tex.sky(h, w, seed=seed + 40)
+        img = tex.sky(h, w, seed=seed + 40, moon=(78, 262))
         # abbey silhouette
         sil = np.zeros((h, w), bool)
         base = 150

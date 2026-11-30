@@ -193,6 +193,9 @@ def ui(w):
     for n in ('INVGEML1', 'INVGEML2', 'INVGEMR1', 'INVGEMR2'):
         P(n, G.orb(3, 'blood'))
     P('KILLS', G.q(G.box(8, 30)))
+    adv = np.full((14, 90), -1, np.int32)
+    G.text_on(adv, 'LFTECH', 45, 0, 11, 'gold')
+    P('ADVISOR', adv)
     # character screen panel (rpg.c draws it at 56,16)
     chp = G.panel(100, 208, seed=12, light=0.2)
     chp[:, :2] = tex.ramp_rgb('gold', 0.5)
@@ -232,8 +235,8 @@ def ui(w):
         P(n, G.q(tex.ramp_rgb('gold', np.full((hh, ww), 0.35))))
     w.add('F_022', flat(tex.q(tex.blocks(64, 64, 4, 2, 'cstone', seed=77) * 0.6)))  # view border fill
     # menu
-    title = np.full((60, 144), -1, np.int32)
-    G.text_on(title, 'HOLLOW', 72, 4, 40, 'gold')
+    title = np.full((56, 220), -1, np.int32)
+    G.text_on(title, 'HOLLOW', 110, 6, 40, 'gold')
     P('M_HTIC', title)
     P('M_FSLOT', G.q(G.box(18, 180)))
     P('M_SLCTR1', G.orb(7, 'fire'), left=0, top=0)
@@ -244,14 +247,15 @@ def ui(w):
     P('M_SLDMD2', G.q(G.box(14, 8)))
     P('M_SLDKB', G.orb(6, 'gold'))
     for i in range(7):
-        P('FBULA%d' % i, G.orb(9, 'fire', 0.3 + i * 0.1))
+        P('HMORB%d' % i, G.orb(9, 'fire', 0.3 + i * 0.1))
     for c, rr in zip('FCM', ('blood', 'swamp', 'arcane')):
         P('M_%sBOX' % c, G.q(G.box(84, 70, 'cstone', 0.15)))
         for k in range(4):
             img = spr.shape('monster', 32, 56, rr, k, 0)
             P('M_%sWALK%d' % (c, k + 1), img)
     # full-screen pictures
-    w.add('TITLE', raw(G.text_on(gfx.fullscreen('title'), 'HOLLOW', 160, 12, 44, 'gold')))
+    w.add('TITLE', raw(G.text_on(gfx.fullscreen('title'), 'HOLLOW', 160, 6, 40, 'gold')))
+    w.add('MENUBG', raw(gfx.fullscreen('title')))
     for n in ('INTERPIC', 'CREDIT', 'FINALE1', 'FINALE2', 'FINALE3'):
         w.add(n, raw(gfx.fullscreen('interpic' if n == 'INTERPIC' else 'credit', seed=len(n))))
     w.add('AUTOPAGE', raw(gfx.fullscreen('autopage')))

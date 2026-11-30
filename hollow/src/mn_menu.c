@@ -182,9 +182,9 @@ static Menu_t MainMenu =
 
 static MenuItem_t ClassItems[] =
 {
-	{ ITT_EFUNC, "FIGHTER", SCClass, 0, MENU_NONE },
-	{ ITT_EFUNC, "CLERIC", SCClass, 1, MENU_NONE },
-	{ ITT_EFUNC, "MAGE", SCClass, 2, MENU_NONE }
+	{ ITT_EFUNC, "WARDEN", SCClass, 0, MENU_NONE },
+	{ ITT_EFUNC, "HEXBLADE", SCClass, 1, MENU_NONE },
+	{ ITT_EFUNC, "EMBERWRIGHT", SCClass, 2, MENU_NONE }
 };
 
 static Menu_t ClassMenu =
@@ -282,7 +282,7 @@ static MenuItem_t OptionsItems[] =
 	{ ITT_LRFUNC, "MOUSE SENSITIVITY", SCMouseSensi, 0, MENU_NONE },
 	{ ITT_EMPTY, NULL, NULL, 0, MENU_NONE },
 	{ ITT_SETMENU, "MORE...", NULL, 0, MENU_OPTIONS2 },
-	{ ITT_SETMENU, "FASTHEXEN...", NULL, 0, MENU_OPTIONS3 }
+	{ ITT_SETMENU, "ENGINE...", NULL, 0, MENU_OPTIONS3 }
 };
 
 static Menu_t OptionsMenu =
@@ -394,7 +394,7 @@ void MN_Init(void)
 #if (APPVER_HEXENREV < AV_HR_HEX10A) // Uncomment for versions preceding 1.0
 	messageson = true;		// Set by defaults in .CFG
 #endif
-	MauloBaseLump = W_GetNumForName("FBULA0"); // ("M_SKL00");
+	MauloBaseLump = W_GetNumForName("HMORB0"); // Hollow: glowing orbs beside the main menu
 }
 
 //---------------------------------------------------------------------------
@@ -589,6 +589,12 @@ char *QuitEndMsg[] =
 
 #define BETA_FLASH_TEXT "BETA"
 
+#ifdef HOLLOW_DEVLUMPS
+void HM_Trace(char *w) { FILE *f = fopen("TRACE.LOG", "a"); if (f) { fprintf(f, "%s\n", w); fclose(f); } }
+#define TR(x) HM_Trace(x)
+#else
+#define TR(x)
+#endif
 void MN_Drawer(void)
 {
 	int i;
@@ -642,10 +648,16 @@ void MN_Drawer(void)
 		{
 			BorderNeedRefresh = true;
 		}
+		TR("drawfunc");
+		if(gamestate == GS_DEMOSCREEN)
+		{ // Hollow: the title picture without its logo behind every menu
+			V_DrawRawScreen(W_CacheLumpName("MENUBG", PU_CACHE));
+		}
 		if(CurrentMenu->drawFunc != NULL)
 		{
 			CurrentMenu->drawFunc();
 		}
+		TR("items");
 		x = CurrentMenu->x;
 		y = CurrentMenu->y;
 		item = CurrentMenu->items;
@@ -659,6 +671,7 @@ void MN_Drawer(void)
 			item++;
 		}
 		y = CurrentMenu->y+(CurrentItPos*ITEM_HEIGHT)+SELECTOR_YOFFSET;
+		TR("selector");
 		selName = MenuTime&16 ? "M_SLCTR1" : "M_SLCTR2";
 		V_DrawPatch(x+SELECTOR_XOFFSET, y,
 			W_CacheLumpName(selName, PU_CACHE));
@@ -676,7 +689,10 @@ static void DrawMainMenu(void)
 	int frame;
 
 	frame = (MenuTime/5)%7;
-	V_DrawPatch(88, 0, W_CacheLumpName("M_HTIC", PU_CACHE));
+	{ // Hollow: logo centred, whatever its width
+		patch_t *logo = W_CacheLumpName("M_HTIC", PU_CACHE);
+		V_DrawPatch(160-SHORT(logo->width)/2, 0, logo);
+	}
 // Old Gold skull positions: (40, 10) and (232, 10)
 	V_DrawPatch(37, 80, W_CacheLumpNum(MauloBaseLump+(frame+2)%7, 
 		PU_CACHE));
@@ -952,7 +968,7 @@ static void DrawOptions3Menu(void)
 	MN_DrTextB(fh_flatweapon ? "FLAT" : "FULL", 180, 110);
 	MN_DrTextB(fh_flatsky ? "FLAT" : "NORMAL", 180, 130);
 	MN_DrTextB(ghosts[fh_notrans], 180, 150);
-	MN_DrTextA("FASTHEXEN V" FH_VERSION " BY LFTECH", 64, 190);
+	MN_DrTextA("HOLLOW DEV - FASTHEXEN V" FH_VERSION " ENGINE", 40, 190);
 }
 
 static void DrawOptions4Menu(void)
@@ -967,7 +983,7 @@ static void DrawOptions4Menu(void)
 			fh_cpunames[fh_cpusel]);
 		MN_DrTextA(buf, 130, 115);
 	}
-	MN_DrTextA("FASTHEXEN V" FH_VERSION " BY LFTECH", 64, 190);
+	MN_DrTextA("HOLLOW DEV - FASTHEXEN V" FH_VERSION " ENGINE", 40, 190);
 }
 
 void FH_CycleDetail(void)
@@ -1185,31 +1201,31 @@ static void SCClass(int option)
 #if (APPVER_HEXENREV >= AV_HR_HEXDEMOA)
 			SkillMenu.x = 120;
 #endif
-			SkillItems[0].text = "SQUIRE";
-			SkillItems[1].text = "KNIGHT";
-			SkillItems[2].text = "WARRIOR";
-			SkillItems[3].text = "BERSERKER";
-			SkillItems[4].text = "TITAN";
+			SkillItems[0].text = "RECRUIT";
+			SkillItems[1].text = "SOLDIER";
+			SkillItems[2].text = "VETERAN";
+			SkillItems[3].text = "CAPTAIN";
+			SkillItems[4].text = "WARLORD";
 			break;
 		case PCLASS_CLERIC:
 #if (APPVER_HEXENREV >= AV_HR_HEXDEMOA)
 			SkillMenu.x = 116;
 #endif
-			SkillItems[0].text = "ALTAR BOY";
-			SkillItems[1].text = "ACOLYTE";
-			SkillItems[2].text = "PRIEST";
-			SkillItems[3].text = "CARDINAL";
-			SkillItems[4].text = "POPE";
+			SkillItems[0].text = "CUTPURSE";
+			SkillItems[1].text = "CUTTHROAT";
+			SkillItems[2].text = "STALKER";
+			SkillItems[3].text = "NIGHTBLADE";
+			SkillItems[4].text = "SHADOW";
 			break;
 		case PCLASS_MAGE:
 #if (APPVER_HEXENREV >= AV_HR_HEXDEMOA)
 			SkillMenu.x = 112;
 #endif
-			SkillItems[0].text = "APPRENTICE";
-			SkillItems[1].text = "ENCHANTER";
-			SkillItems[2].text = "SORCERER";
-			SkillItems[3].text = "WARLOCK";
-			SkillItems[4].text = "ARCHIMAGE";
+			SkillItems[0].text = "CANDLE";
+			SkillItems[1].text = "KINDLING";
+			SkillItems[2].text = "FLAME";
+			SkillItems[3].text = "BLAZE";
+			SkillItems[4].text = "INFERNO";
 			break;
 	}
 	SetMenu(MENU_SKILL);

@@ -2455,11 +2455,11 @@ void I_Quit(void)
 #if (APPVER_HEXENREV < AV_HR_HEXDEMOA)
 	printf("HEXEN: program exited normally.\n");
 #elif (APPVER_HEXENREV < AV_HR_HEX10A)
-	printf("Hexen:  Beyond Heretic\n");
+	printf("Hollow\n");
 #elif (APPVER_HEXENREV < AV_HR_HEX11A)
-	printf("\nHexen:  Beyond Heretic\n");
+	printf("\nHollow\n");
 #else
-	printf("\nHexen: Beyond Heretic\n");
+	printf("\nHollow\n");
 #endif
 	exit(0);
 }

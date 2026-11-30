@@ -159,7 +159,7 @@ void FH_TextTitle(void)
 	union REGS r;
 	unsigned short *vram;
 	unsigned short attr;
-	static const char title[] = "HEXEN";
+	static const char title[] = "HOLLOW";
 	int mode, i;
 
 	if (debugmode || !fh_textstartup || !isatty(1))

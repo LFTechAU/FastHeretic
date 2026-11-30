@@ -791,9 +791,77 @@ void H2_GameLoop(void)
 //
 //==========================================================================
 
+#ifdef HOLLOW_DEVLUMPS
+// Development: -hmkeys FILE plays "tic key" lines (35 tics a second) as
+// key presses; key is a number, a letter, or esc/enter/up/down/left/right/
+// shot (screenshot). Lets menus be tested without a keyboard.
+static void HM_DevKeys(void)
+{
+	static FILE *f;
+	static int started = -1, nexttic = -1, nextkey;
+	static int upkey = -1, uptic;
+	char name[32];
+	event_t ev;
+
+	if (started == -1)
+	{
+		int p = M_CheckParm("-hmkeys");
+		started = ticcount;
+		if (p && p < myargc-1)
+			f = fopen(myargv[p+1], "r");
+	}
+	if (upkey >= 0 && ticcount >= uptic)
+	{
+		ev.type = ev_keyup; ev.data1 = upkey;
+		H2_PostEvent(&ev);
+		upkey = -1;
+	}
+	if (!f)
+		return;
+	if (nexttic < 0)
+	{
+		if (fscanf(f, "%d %31s", &nexttic, name) != 2)
+		{
+			fclose(f); f = NULL;
+			return;
+		}
+		if (!strcmp(name, "esc")) nextkey = KEY_ESCAPE;
+		else if (!strcmp(name, "enter")) nextkey = KEY_ENTER;
+		else if (!strcmp(name, "up")) nextkey = KEY_UPARROW;
+		else if (!strcmp(name, "down")) nextkey = KEY_DOWNARROW;
+		else if (!strcmp(name, "left")) nextkey = KEY_LEFTARROW;
+		else if (!strcmp(name, "right")) nextkey = KEY_RIGHTARROW;
+		else if (!strcmp(name, "shot")) nextkey = -2;
+		else if (name[1] == 0) nextkey = name[0];
+		else nextkey = atoi(name);
+	}
+	if (ticcount - started >= nexttic && upkey < 0)
+	{
+		FILE *lf = fopen("HMKEYS.LOG", "a");
+		if (lf) { fprintf(lf, "%d %d gs=%d\n", ticcount - started, nextkey, gamestate); fclose(lf); }
+		if (nextkey == -2)
+		{
+			extern void M_ScreenShot(void);
+			M_ScreenShot();
+		}
+		else
+		{
+			ev.type = ev_keydown; ev.data1 = nextkey;
+			H2_PostEvent(&ev);
+			upkey = nextkey; uptic = ticcount + 3;
+		}
+		nexttic = -1;
+	}
+}
+#endif
+
 void H2_ProcessEvents(void)
 {
 	event_t *ev;
+
+#ifdef HOLLOW_DEVLUMPS
+	HM_DevKeys();
+#endif
 
 	for(; eventtail != eventhead; eventtail = (++eventtail)&(MAXEVENTS-1))
 	{
@@ -1033,6 +1101,19 @@ void H2_AdvanceDemo(void)
 //
 //==========================================================================
 
+// Hollow: play a demo only if the WAD has one, otherwise show the title
+static void HM_PlayDemoOrTitle(char *name)
+{
+	if(W_CheckNumForName(name) != -1)
+	{
+		G_DeferedPlayDemo(name);
+		return;
+	}
+	pagetic = 280;
+	gamestate = GS_DEMOSCREEN;
+	pagename = "TITLE";
+}
+
 void H2_DoAdvanceDemo(void)
 {
 	players[consoleplayer].playerstate = PST_LIVE; // don't reborn
@@ -1068,7 +1149,7 @@ void H2_DoAdvanceDemo(void)
 			BorderNeedRefresh = true;
 			UpdateState |= I_FULLSCRN;
 #if (APPVER_HEXENREV >= AV_HR_HEX10A) || (!defined APPVER_DEMO)
-			G_DeferedPlayDemo("demo1");
+			HM_PlayDemoOrTitle("demo1");
 #endif
 			break;
 		case 3:
@@ -1080,7 +1161,7 @@ void H2_DoAdvanceDemo(void)
 			BorderNeedRefresh = true;
 			UpdateState |= I_FULLSCRN;
 #if (APPVER_HEXENREV >= AV_HR_HEX10A) || (!defined APPVER_DEMO)
-			G_DeferedPlayDemo("demo2");
+			HM_PlayDemoOrTitle("demo2");
 #endif
 			break;
 		case 5:
@@ -1103,7 +1184,7 @@ void H2_DoAdvanceDemo(void)
 			BorderNeedRefresh = true;
 			UpdateState |= I_FULLSCRN;
 #if (APPVER_HEXENREV >= AV_HR_HEX10A) || (!defined APPVER_DEMO)
-			G_DeferedPlayDemo("demo3");
+			HM_PlayDemoOrTitle("demo3");
 #endif
 			break;
 	}
@@ -1251,7 +1332,7 @@ static void DoTimeBomb(void)
 	printf("                                   HEXEN BETA\n");
 	printf("                               Do Not Distribute!\n");
 #else
-	printf("                             Hexen:  Beyond Heretic\n\n");
+	printf("                                     Hollow\n\n");
 	printf("                           Beta -- Do Not Distribute!\n");
 #endif
 	printf("                           Press any key to continue.\n");
@@ -1259,10 +1340,10 @@ static void DoTimeBomb(void)
 #else
 	printf("\n===============================================================================\n");
 #if (APPVER_HEXENREV < AV_HR_HEX10A)
-	printf("                             Hexen:  Beyond Heretic\n");
+	printf("                                     Hollow\n");
 	printf("                              4 Level Beta Release\n\n");
 #else
-	printf("                             Hexen:  Beyond Heretic\n\n");
+	printf("                                     Hollow\n\n");
 	printf("                              4 Level Demo Version\n");
 #endif
 	printf("                           Press any key to continue.\n");

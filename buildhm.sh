@@ -8,10 +8,10 @@ ROOT=$(cd "$(dirname "$0")" && pwd)
 if [ "$1" = setup ]; then
   mkdir -p "$ROOT/build/hmsetup" && cd "$ROOT/build/hmsetup"
   export INCLUDE="$WATCOM/h"
-  wcc386 -3r -ox -zq -bt=dos -dFH_HEXEN -fo=fhxsetup.obj "$ROOT/setup/fhsetup.c"
+  wcc386 -3r -ox -zq -bt=dos -dFH_HEXEN -dHOLLOW -fo=hmsetup.obj "$ROOT/setup/fhsetup.c"
   wlink option quiet format os2 le option stub=$ROOT/dos32a/STUB32A.EXE \
-    libpath %WATCOM%/lib386 libpath %WATCOM%/lib386/dos name fhxsetup file fhxsetup.obj
-  echo "Built $ROOT/build/hmsetup/fhxsetup.exe"
+    libpath %WATCOM%/lib386 libpath %WATCOM%/lib386/dos name hmsetup file hmsetup.obj
+  echo "Built $ROOT/build/hmsetup/hmsetup.exe"
   exit 0
 fi
 

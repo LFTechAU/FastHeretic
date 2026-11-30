@@ -19,7 +19,13 @@
 #include <conio.h>
 #include <i86.h>
 
-#ifdef FH_HEXEN
+#if defined(HOLLOW)
+// HMSETUP.EXE: Hollow (FastHexen engine) and HOLLOW.CFG
+#define CFGNAME "HOLLOW.CFG"
+#define GAMENAME "Hollow"
+#define VERSION "dev"
+#define X(n) ((n) >= 10 ? (n) + 1 : (n))
+#elif defined(FH_HEXEN)
 // FHXSETUP.EXE: the same for FastHexen and HEXEN.CFG
 #define CFGNAME "HEXEN.CFG"
 #define GAMENAME "FastHexen"

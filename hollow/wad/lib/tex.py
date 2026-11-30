@@ -149,7 +149,7 @@ def crypt(h=128, w=64, seed=7):
     return img
 
 
-def sky(h=128, w=256, seed=11):
+def sky(h=128, w=256, seed=11, moon=(30, 190)):
     """night sky over a moor: gradient, clouds, distant hills"""
     yy, xx = np.mgrid[0:h, 0:w]
     t = yy / h
@@ -163,7 +163,7 @@ def sky(h=128, w=256, seed=11):
         if cl[y, x] < 0.2:
             img[y, x] = ramp_rgb('bone', 0.7 + rng.random() * 0.3)
     # moon
-    my, mx = 30, 190
+    my, mx = moon
     r = np.hypot(yy - my, xx - mx)
     img = mix(img, ramp_rgb('bone', 0.9), np.clip(9 - r, 0, 1))
     img = mix(img, ramp_rgb('bone', 0.35), np.clip(1 - np.abs(r - 13) / 6, 0, 1) * 0.25)
