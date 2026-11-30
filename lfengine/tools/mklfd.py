@@ -37,12 +37,12 @@ WF_BLOCK = 32       # a two-sided wall nothing may cross
 SF_SKY = 1
 
 MAPS = [  # (lump, module, title, music)
-    ('MAP01', 'map01', 'Little Fort', 'HMTITLE'),
-    ('MAP02', 'map02', 'The Moor Road', 'HMMOOR'),
-    ('MAP03', 'map03', 'The Barrow Fields', 'HMMOOR'),
-    ('MAP04', 'map04', "The Barrow-Lord's Tomb", 'HMCRYPT'),
-    ('MAP05', 'map05', 'Abbey Gate', 'HMCRYPT'),
-    ('MAP06', 'enginetest', 'Engine Test: Tower and Ramp', 'HMCRYPT'),
+    ('MAP01', 'map01', 'Little Fort', 'LFWAYST'),
+    ('MAP02', 'map02', 'The Moor Road', 'LFIRON'),
+    ('MAP03', 'map03', 'The Barrow Fields', 'LFSTOMP'),
+    ('MAP04', 'map04', "The Barrow-Lord's Tomb", 'LFHILL'),
+    ('MAP05', 'map05', 'Abbey Gate', 'LFFORGE'),
+    ('MAP06', 'enginetest', 'Engine Test: Tower and Ramp', 'LFIRON'),
 ]
 
 
@@ -367,6 +367,15 @@ def build(out):
     chunks.append(('HMTITLE', mus.title_theme()))
     chunks.append(('HMMOOR', mus.moor_theme()))
     chunks.append(('HMCRYPT', mus.crypt_theme()))
+    import doomtunes
+    songs = []
+    for lump, fn, title in doomtunes.TUNES:
+        chunks.append((lump, fn()))
+        songs.append((lump, title))
+    songs += [('HMTITLE', 'Lytelfort'), ('HMMOOR', 'Moorland Dusk'), ('HMCRYPT', 'Below the Abbey')]
+    # SONGS: the jukebox list (F10 in the engine): name[8] + title[24] each
+    chunks.append(('SONGS', b''.join(n.encode().ljust(8, b'\0') + t.encode()[:23].ljust(24, b'\0')
+                                     for n, t in songs)))
     import importlib
     for lump, mod, title, music in MAPS:
         m = importlib.import_module(mod).build()

@@ -15,6 +15,7 @@
 #include "lf.h"
 
 int m_present;
+int m_steals;            /* notes cut short for lack of voices (for tuning songs) */
 static int port = 0x388;
 
 /* ---------------------------------------------------------------- OPL */
@@ -148,16 +149,30 @@ static void voice_instr(int v)
     opl_write(0x40 + o, (d->mod.scale & 0xc0) | (d->mod.level & 0x3f));
 }
 
-static int voice_alloc(void)
+static int voice_free(void)
 {
-    int v, best = 0;
+    int v;
     for (v = 0; v < 9; v++)
         if (!voices[v].on)
             return v;
-    for (v = 1; v < 9; v++)          /* all busy: take the oldest note */
-        if (voices[v].age < voices[best].age)
+    return -1;
+}
+
+/* all nine busy: take a second (detune) voice if there is one, else the oldest note */
+static int voice_alloc(void)
+{
+    int v, best = -1;
+    if ((v = voice_free()) >= 0)
+        return v;
+    for (v = 0; v < 9; v++)
+        if (voices[v].which && (best < 0 || voices[v].age < voices[best].age))
             best = v;
+    if (best < 0)
+        for (best = 0, v = 1; v < 9; v++)
+            if (voices[v].age < voices[best].age)
+                best = v;
     voice_off(best);
+    m_steals++;
     return best;
 }
 
@@ -173,8 +188,13 @@ static void note_on(int ch, int key, int vel)
         in = &bank[chans[ch].instr & 127];
     n = in->flags & GM_DOUBLE ? 2 : 1;
     for (k = 0; k < n; k++) {
-        int v = voice_alloc();
-        voice_t *p = &voices[v];
+        /* like DMX: the second voice of a two-voice instrument only sounds
+           when a voice is free, it never cuts another note off */
+        int v = k ? voice_free() : voice_alloc();
+        voice_t *p;
+        if (v < 0)
+            break;
+        p = &voices[v];
         note = in->flags & GM_FIXED ? in->fixednote : key;
         note += in->v[k].noteoffset;
         while (note < 0) note += 12;

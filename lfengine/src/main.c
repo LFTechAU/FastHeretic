@@ -141,6 +141,7 @@ static const char *help[] = {
     "PGUP PGDN    LOOK UP / DOWN",
     "1-6          GO TO MAP 1-6",
     "F4 DETAIL F5 SPEED  F9 MUSIC",
+    "F10 NEXT SONG",
     "F11 NOCLIP",
     "F12 SCREENSHOT      ESC QUIT",
     NULL
@@ -234,6 +235,22 @@ int main(int argc, char **argv)
                     m_play(mus, 1);
                 } else
                     m_stop();
+            }
+            if (k == 68) {                 /* F10: next song (jukebox) */
+                u32 size;
+                char *songs = lfd_find("SONGS", &size);
+                static int song = -1;
+                if (songs && size >= 32) {
+                    char name[9];
+                    song = (song + 1) % (size / 32);
+                    memcpy(name, songs + song * 32, 8);
+                    name[8] = 0;
+                    if (!m_present) m_init();
+                    music = 1;
+                    m_play(name, 1);
+                    sprintf(message, "MUSIC: %.23s", songs + song * 32 + 8);
+                    messagetics = 105;
+                }
             }
             if (k == 87) {                 /* F11 */
                 noclip ^= 1;
