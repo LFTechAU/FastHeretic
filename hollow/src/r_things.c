@@ -514,6 +514,14 @@ void R_ProjectSprite (mobj_t *thing)
 		I_Error ("R_ProjectSprite: invalid sprite number %i ",thing->sprite);
 #endif
 	sprdef = &sprites[thing->sprite];
+	// Lytelfort: a player whose hero is the class's woman wears her own sprite
+	if (thing->player && thing->player->rpg.hero)
+	{
+		int alt = thing->sprite == SPR_PLAY ? SPR_PLYW : thing->sprite == SPR_CLER ? SPR_CLEW
+			: thing->sprite == SPR_MAGE ? SPR_MAGW : -1;
+		if (alt >= 0 && (thing->frame&FF_FRAMEMASK) < sprites[alt].numframes)
+			sprdef = &sprites[alt];
+	}
 #ifdef RANGECHECK
 	if ( (thing->frame&FF_FRAMEMASK) >= sprdef->numframes )
 		I_Error ("R_ProjectSprite: invalid sprite frame %i : %i "

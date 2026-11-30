@@ -1,16 +1,22 @@
 """The three player classes as seen by others (co-op, deathmatch, the
-class screen): rendered from 8 angles like the monsters.
+class screen): rendered from 8 angles like the monsters. Each class has two
+heroes (lib/portraits.py), a man (hero 0) and a woman (hero 1), with the
+portrait's own head on the body:
 
-  PLAY  Warden       mail and plate, fur mantle, round shield, bearded axe
-  CLER  Hexblade     leather and a dark hooded cloak, heavy crossbow
-  MAGE  Emberwright  long ember-red robe, grey beard, star-stone staff
+  PLAY / PLYW  Warden       Garrow: silver plate, fur mantle; Elswyth: red and
+                            gold; both with a round shield and bearded axe
+  CLER / CLEW  Hexblade     Rook: leathers, dark cloak; Wren: black angular
+                            plates, dark cloak; both with a crossbow
+  MAGE / MAGW  Emberwright  Morwen: dark robe and high collar; Ysolde: ember-red
+                            robe and gold rings; both with a star-stone staff
+r_things.c draws the woman's sprite for a player whose hero is 1.
 """
 import math
 import numpy as np
 from .render3d import sphere, ell, cap, box, disc, tri, cone, look, transform, rot_x, rot_y, rot_z
 from .anatomy import (V, unit, Body, walk_pose, limb, hand, foot, torso, blood_pool, fall,
                       icify, chunks)
-from . import monsters
+from . import monsters, portraits
 
 
 def _pose(action, phase, base):
@@ -100,6 +106,20 @@ def head(J, skin='skin', hair=None, beard=None, helm=None, hood=False):
     return P
 
 
+def hero_head(J, hero):
+    """the hero's portrait head (lib/portraits.py), scaled onto the body"""
+    Rh, h = J['Rh'], J['head']
+    if FACE.get('yaw'):
+        Rh = rot_z(FACE['yaw']) @ Rh
+    k = 0.44
+    P = portraits.scale(portraits.face(hero, bust=False, tilt=0), k)
+    return transform(P, Rh, t=h + Rh @ (V(0, -0.3, 0.6) - k * V(0, -1, 2)))
+
+
+def hero_skin(hero):
+    return portraits.HEROES[hero]['skin']
+
+
 def human_limbs(J, b, skin, sleeve=None, glove=None, pants=None, boots=None, sleeve_r=1.0,
                 bare_forearm=False, hands=('relaxed', 'relaxed')):
     """arms and legs with muscle shape, real hands and boots"""
@@ -142,22 +162,32 @@ def finish(P, action, phase, seed):
     return P
 
 
-def warden(action, phase):
-    b = Body(hip=35, torso=23, shoulder=9.6, hipw=4.4, head=4.6, uarm=13.5, farm=11.5, thigh=17.5,
-             shin=16, limb=2.5, legr=3.1, neck=2.0)
+def warden(action, phase, hero=0):
+    if hero:
+        b = Body(hip=35, torso=22.5, shoulder=8.8, hipw=4.4, head=4.6, uarm=13.5, farm=11.5, thigh=17.5,
+                 shin=16, limb=2.2, legr=2.8, neck=2.0)
+    else:
+        b = Body(hip=35, torso=23, shoulder=9.6, hipw=4.4, head=4.6, uarm=13.5, farm=11.5, thigh=17.5,
+                 shin=16, limb=2.5, legr=3.1, neck=2.0)
+    hid = 'W%d' % hero
+    plate, trim = ('gold', 'redcloth') if hero else ('silver', 'gold')
     J = b.joints(_pose(action, phase, dict(lean=4, larm=-30, lelbow=70, larmout=25, rarm=-10,
                                              relbow=40, rarmout=12)))
     R = J['R']
-    P = torso(J, b, 'mail', 0.5, chest=1.1)
-    P.append(ell(J['neck'] + R @ V(0, 1.2, -7), (8.0, 5.6, 7.5), 'steel', 0.45, R=R, smooth=0.5))
+    P = torso(J, b, 'mail', 0.5, chest=1.0 if hero else 1.1)
+    P.append(ell(J['neck'] + R @ V(0, 1.0, -7), (6.6 if hero else 8.0, 5.0 if hero else 5.6, 7.0 if hero else 7.5),
+                 'redcloth' if hero else 'silver', 0.45, R=R, smooth=0.5))           # breastplate
+    P.append(cap(J['neck'] + R @ V(-5, 6.2, -3), J['neck'] + R @ V(5, 6.2, -3), 0.5, 'gold', 0.6))
     P.append(cone(J['hip'] + V(0, 0, 3), J['hip'] + V(0, 0.4, -11), 7.2, 8.6, 'mail', 0.5, round=0.4))
     P.append(box(J['hip'] + R @ V(0, 7.0, -2), (4.0, 0.5, 9), 'darkcloth', 0.5, R=R, round=0.2))
     P.append(disc(J['hip'] + R @ V(0, 0, 2.5), R @ V(0, 0, 1), 7.6, 1.1, 'leather', 0.5))
-    P.append(ell(J['neck'] + R @ V(0, -1, 0), (10.5, 6.5, 3.2), 'fur', 0.5, R=R))      # mantle
+    P.append(ell(J['neck'] + R @ V(0, -1, 0), (10.5, 6.5, 3.2), 'redcloth' if hero else 'fur', 0.5,
+                 R=R))                                                                 # mantle
     for sd in 'lr':
-        P.append(ell(J[sd + 'sh'] + V(0, 0, 1.0), (4.2, 4.4, 2.8), 'steel', 0.45, smooth=0))
-    P += head(J, 'skin', beard='hair', helm='iron')
-    P += human_limbs(J, b, 'skin', sleeve='mail', glove='glove', pants='leather', boots='leather',
+        P.append(ell(J[sd + 'sh'] + V(0, 0, 1.0), (4.2, 4.4, 2.8), plate, 0.45, smooth=0))
+        P.append(ell(J[sd + 'sh'] + V(0, 0, -0.6), (4.4, 4.6, 1.2), trim, 0.5, smooth=0))
+    P += hero_head(J, hid)
+    P += human_limbs(J, b, hero_skin(hid), sleeve='mail', glove='glove', pants='leather', boots='leather',
                      sleeve_r=1.25, hands=('grip', 'grip'))
     # bearded axe in the right hand
     d = unit(J['rhand'] - J['rel'])
@@ -176,9 +206,14 @@ def warden(action, phase):
     return finish(P, action, phase, 3)
 
 
-def hexblade(action, phase):
-    b = Body(hip=35, torso=22.5, shoulder=8.8, hipw=4.0, head=4.6, uarm=13.5, farm=11.5, thigh=17.5,
-             shin=16, limb=2.2, legr=2.8, neck=2.0)
+def hexblade(action, phase, hero=0):
+    if hero:
+        b = Body(hip=35, torso=22, shoulder=8.2, hipw=4.2, head=4.6, uarm=13.5, farm=11.5, thigh=17.5,
+                 shin=16, limb=2.0, legr=2.6, neck=2.0)
+    else:
+        b = Body(hip=35, torso=22.5, shoulder=8.8, hipw=4.0, head=4.6, uarm=13.5, farm=11.5, thigh=17.5,
+                 shin=16, limb=2.2, legr=2.8, neck=2.0)
+    hid = 'H%d' % hero
     base = dict(lean=8, larm=-60, lelbow=40, larmout=12, rarm=-40, relbow=50, rarmout=8)
     pose = _pose(action, phase, base)
     if action == 'attack':
@@ -192,13 +227,17 @@ def hexblade(action, phase):
     # dark cloak from the shoulders, hood up
     P.append(cone(J['neck'] + R @ V(0, -3.8, -1), J['hip'] + V(0, -6.5, -14), 7.5, 9.5, 'darkcloth',
                   0.5, seed=4, round=0.5))
-    Rh, h = J['Rh'], J['head']
-    P += head(J, 'skin', hood=True)
-    # hood thrown up, open at the face; a scarf over mouth and nose
-    P.append(ell(h + Rh @ V(0, -2.0, 0.9), (4.7, 4.6, 5.2), 'darkcloth', 0.5, R=Rh, smooth=0.3))
-    P.append(cone(h + Rh @ V(0, -1.2, -2.5), J['neck'] + R @ V(0, -1.2, -2.5), 4.4, 6.5, 'darkcloth', 0.5))
-    P.append(ell(h + Rh @ V(0, 2.4, -2.6), (3.0, 1.7, 1.9), 'darkcloth', 0.45, R=Rh, smooth=0.3))
-    P += human_limbs(J, b, 'skin', sleeve='leather', glove='glove', pants='darkcloth', boots='leather',
+    P += hero_head(J, hid)
+    # the hood lies back on the shoulders
+    P.append(cone(J['neck'] + R @ V(0, -3.0, 1.5), J['neck'] + R @ V(0, -4.0, -4), 4.6, 3.0, 'darkcloth', 0.5))
+    if hero:     # black and grey angular shoulder plates
+        for sd, s in (('l', -1), ('r', 1)):
+            sh = J[sd + 'sh']
+            P.append(tri(sh + R @ V(-s * 2.5, 1.0, 2.0), sh + R @ V(s * 4.5, 0.5, 2.5), sh + R @ V(s * 3.5, 1.0, -4.0),
+                         0.6, 'blackmetal', 0.5))
+            P.append(tri(sh + R @ V(-s * 1.5, -2.0, 2.0), sh + R @ V(s * 4.5, -1.5, 2.5),
+                         sh + R @ V(s * 3.5, -2.0, -4.0), 0.6, 'iron', 0.5))
+    P += human_limbs(J, b, hero_skin(hid), sleeve='leather', glove='glove', pants='darkcloth', boots='leather',
                      sleeve_r=1.15, hands=('grip', 'grip'))
     for sd in 'lr':      # knives in the boots
         P.append(cap(J[sd + 'foot'] + V(0, 0, 4), J[sd + 'foot'] + V(0, -0.5, 9), 0.6, 'iron', 0.5))
@@ -212,9 +251,14 @@ def hexblade(action, phase):
     return finish(P, action, phase, 5)
 
 
-def emberwright(action, phase):
-    b = Body(hip=35, torso=22.5, shoulder=8.6, hipw=4.0, head=4.6, uarm=13.5, farm=11.5, thigh=17.5,
-             shin=16, limb=2.2, legr=2.7, neck=2.0)
+def emberwright(action, phase, hero=0):
+    if hero:
+        b = Body(hip=35, torso=22, shoulder=8.0, hipw=4.2, head=4.6, uarm=13.5, farm=11.5, thigh=17.5,
+                 shin=16, limb=2.0, legr=2.5, neck=2.0)
+    else:
+        b = Body(hip=35, torso=22.5, shoulder=8.6, hipw=4.0, head=4.6, uarm=13.5, farm=11.5, thigh=17.5,
+                 shin=16, limb=2.2, legr=2.7, neck=2.0)
+    hid = 'E%d' % hero
     base = dict(lean=3, larm=-10, lelbow=40, larmout=10, rarm=-20, relbow=60, rarmout=14, lleg=0,
                 rleg=0)
     pose = _pose(action, phase, base)
@@ -222,7 +266,7 @@ def emberwright(action, phase):
         pose.update(larm=-80 - phase * 20, lelbow=15, rarm=-40, relbow=60)
     J = b.joints(pose)
     R = J['R']
-    rb = 'redcloth'
+    rb = 'redcloth' if hero else 'darkcloth'
     P = torso(J, b, rb, 0.5)
     # long robe to the ankles with a gold hem and a black sash
     legmid = (J['lknee'] + J['rknee']) / 2
@@ -231,9 +275,17 @@ def emberwright(action, phase):
     P.append(disc(V(legmid[0], legmid[1] * 0.4, 1.4), V(0, 0, 1), 10.8, 0.6, 'gold', 0.5))
     P.append(disc(J['hip'] + R @ V(0, 0, 3), R @ V(0, 0, 1), 7.6, 1.2, 'darkcloth', 0.5))
     P.append(box(J['neck'] + R @ V(0, 5.5, -8), (1.0, 0.4, 7), 'gold', 0.5, R=R))
-    P.append(cone(J['neck'] + R @ V(0, -2.5, 1), J['neck'] + R @ V(0, -4.5, -6), 5, 3, rb, 0.45))  # hood down
-    P += head(J, 'skin', hair='greyhair', beard='greyhair')
-    P += human_limbs(J, b, 'skin', sleeve=rb, pants=rb, boots='leather', sleeve_r=1.45,
+    if hero:     # gold and bronze rings at the throat
+        for i, m in enumerate(('gold', 'bronze', 'gold')):
+            P.append(disc(J['neck'] + R @ V(0, 0.3, -0.6 - i * 0.9), R @ V(0, 0, 1), 3.0 + i * 0.6, 0.35, m, 0.6))
+    else:        # dark armour: plates on the shoulders and a high flared collar
+        for sd in 'lr':
+            P.append(ell(J[sd + 'sh'] + V(0, 0, 1.0), (4.0, 4.2, 2.6), 'blackmetal', 0.45, smooth=0))
+        P.append(cone(J['neck'] + R @ V(0, -1.0, -1.0), J['neck'] + R @ V(0, -1.6, 5.0), 3.6, 5.2,
+                      'blackmetal', 0.5, round=0.2))
+        P.append(disc(V(legmid[0], legmid[1] * 0.4, 1.4) + V(0, 0, 0.9), V(0, 0, 1), 10.9, 0.4, 'redcloth', 0.5))
+    P += hero_head(J, hid)
+    P += human_limbs(J, b, hero_skin(hid), sleeve=rb, pants=rb, boots='leather', sleeve_r=1.45,
                      hands=('relaxed' if action != 'attack' else 'open', 'grip'))
     # staff with a glowing star-stone
     d = unit(J['rhand'] - J['rel'])
@@ -253,6 +305,15 @@ def _seq(letters, action):
     return monsters._seq(letters, action)
 
 
+def _hero1(fn):
+    def f(action, phase):
+        return fn(action, phase, hero=1)
+    f.__name__ = fn.__name__ + '_w'
+    return f
+
+
+warden_w, hexblade_w, emberwright_w = _hero1(warden), _hero1(hexblade), _hero1(emberwright)
+
 TABLE = {
     'PLAY': (warden, 72, {**_seq('ABCD', 'walk'), 'E': ('attack', 0), 'F': ('attack', 1),
                           'G': ('pain', 0), **_seq('HIJKLMNQ', 'death'),
@@ -264,6 +325,9 @@ TABLE = {
                                'G': ('pain', 0), **_seq('HIJKLMNQ', 'death'),
                                **_seq('OPRSTUVWX', 'gib'), 'Y': ('ice', 0)}),
 }
+# the women: the same frames under their own sprite names
+for _m, _w, _fn in (('PLAY', 'PLYW', warden_w), ('CLER', 'CLEW', hexblade_w), ('MAGE', 'MAGW', emberwright_w)):
+    TABLE[_w] = (_fn, TABLE[_m][1], dict(TABLE[_m][2]))
 
 
 def build(procs=None):

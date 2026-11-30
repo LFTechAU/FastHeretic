@@ -102,7 +102,7 @@ char *sprnames[NUMSPRITES] = {
 #ifndef APPVER_DEMO
 ,"KORX","ABAT"
 #endif
-,"HGLD","HCHM"
+,"HGLD","HCHM","PLYW","CLEW","MAGW"
 };
 
 void A_FreeTargMobj ();

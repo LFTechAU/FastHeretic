@@ -77,6 +77,7 @@ boolean         netgame;                // only true if packets are broadcast
 boolean         playeringame[MAXPLAYERS];
 player_t        players[MAXPLAYERS];
 pclass_t		PlayerClass[MAXPLAYERS];
+byte			PlayerHero[MAXPLAYERS];		// Lytelfort: 0 or 1, the class's man or woman
 
 #if (APPVER_HEXENREV < AV_HR_HEX10A) // VERSIONS RESTORATION: A small hack
 #define RebornPosition 0
@@ -2140,7 +2141,7 @@ void G_RecordDemo (skill_t skill, int numplayers, int episode, int map, char *na
 	{
 		*demo_p++ = playeringame[i];
 #if (APPVER_HEXENREV >= AV_HR_HEXDEMOA) // As in Heretic
-		*demo_p++ = PlayerClass[i];
+		*demo_p++ = PlayerClass[i] | (PlayerHero[i] << 4);	// Lytelfort: hero in the high nibble
 #endif
 	}		
 	demorecording = true;
@@ -2178,7 +2179,8 @@ void G_DoPlayDemo (void)
 	{
 		playeringame[i] = *demo_p++;
 #if (APPVER_HEXENREV >= AV_HR_HEXDEMOA) // As in Heretic
-		PlayerClass[i] = *demo_p++;
+		PlayerClass[i] = *demo_p & 15;
+		PlayerHero[i] = (*demo_p++ >> 4) & 1;
 #endif
 	}
 
@@ -2224,7 +2226,8 @@ void G_TimeDemo (char *name)
 		for (i=0 ; i<MAXPLAYERS ; i++)
 		{
 			playeringame[i] = *demo_p++;
-			PlayerClass[i] = *demo_p++;
+			PlayerClass[i] = *demo_p & 15;
+			PlayerHero[i] = (*demo_p++ >> 4) & 1;
 		}
 	}
 	G_StartNewInit();

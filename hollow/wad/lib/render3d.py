@@ -53,6 +53,22 @@ MATERIALS = {
     'eyeglow':  ((255, 200, 80), 0.0, 4, (0.0, 0.8), (0.0, 1.0, 1.0), 0.0),
     'eyeblue':  ((140, 210, 255), 0.0, 4, (0.0, 0.8), (0.0, 1.0, 1.0), 0.0),
     'smoke':    ((70, 66, 64), 0.0, 4, (0.40, 0.3), (0.40, 0.4, 1.0), 2.0),
+    'skin_dark': ((112, 70, 48), 0.24, 16, (0.10, 0.35), (0.10, 1.6, 1.0), 1.1),
+    'skin_med':  ((156, 104, 74), 0.20, 14, (0.10, 0.35), (0.10, 1.6, 1.0), 1.1),
+    'skin_pale': ((150, 138, 136), 0.16, 12, (0.10, 0.35), (0.10, 1.6, 1.0), 1.1),
+    'skin_fair': ((204, 152, 124), 0.18, 12, (0.12, 0.35), (0.10, 1.6, 1.0), 1.1),
+    'lips':      ((142, 70, 62), 0.40, 22, (0.08, 0.5), (0.0, 1.0, 1.0), 0.6),
+    'lipdark':   ((62, 22, 28), 0.55, 30, (0.06, 0.5), (0.0, 1.0, 1.0), 0.6),
+    'blonde':    ((196, 158, 92), 0.35, 18, (0.30, 1.2), (0.55, 2.6, 0.25), 1.0),
+    'blackhair': ((22, 18, 16), 0.35, 18, (0.25, 1.2), (0.55, 2.6, 0.25), 1.0),
+    'curlhair':  ((24, 19, 16), 0.20, 10, (0.35, 2.0), (0.90, 3.2, 1.0), 1.0),
+    'brownhair': ((86, 60, 38), 0.25, 14, (0.35, 1.2), (0.60, 2.6, 0.25), 1.0),
+    'silverhair': ((140, 140, 142), 0.45, 24, (0.20, 1.2), (0.45, 2.6, 0.25), 1.0),
+    'eyegrey':   ((150, 176, 196), 0.0, 4, (0.0, 0.8), (0.0, 1.0, 1.0), 0.0),
+    'eyebrown':  ((60, 36, 20), 0.0, 4, (0.0, 0.8), (0.0, 1.0, 1.0), 0.0),
+    'bronze':    ((150, 92, 48), 0.90, 34, (0.25, 0.5), (0.10, 1.2, 1.0), 0.0),
+    'silver':    ((124, 128, 136), 1.00, 60, (0.10, 0.3), (0.05, 1.5, 1.0), 0.0),
+    'blackmetal': ((38, 38, 42), 0.90, 46, (0.15, 0.4), (0.10, 1.2, 1.0), 0.0),
     'rope':     ((120, 96, 60), 0.05, 6, (0.30, 1.0), (0.50, 2.0, 1.0), 0.0),
 }
 
@@ -348,11 +364,34 @@ def _key(prims, *args):
 FLOOR = True
 
 
-def render(prims, rotation, W, H, ground=0.0, ss=3, exposure=1.0, cache=True, dither=5, floor=True):
+_MOOD = None
+MOODS = {
+    # low-key portrait light: a hard warm key from high left, almost no fill,
+    # a cold rim from behind
+    'portrait': (np.array([-0.82, -0.40, 0.48]), np.array([0.80, 0.45, 0.10]),
+                 np.array([1.05, 0.90, 0.72]), np.array([0.16, 0.20, 0.30]), np.array([0.035, 0.035, 0.045])),
+}
+
+
+def render(prims, rotation, W, H, ground=0.0, ss=3, exposure=1.0, cache=True, dither=5, floor=True,
+           mood=None):
     """rotation 1..8 as the engine names them; returns a palette image with
     -1 = transparent. The model origin is at column W/2."""
+    if mood:
+        global KEY, FILL, KEY_COL, FILL_COL, AMB_COL
+        saved = KEY, FILL, KEY_COL, FILL_COL, AMB_COL
+        k_, f_, KEY_COL, FILL_COL, AMB_COL = MOODS[mood]
+        KEY, FILL = k_ / np.linalg.norm(k_), f_ / np.linalg.norm(f_)
+        global _MOOD
+        _MOOD = mood
+        try:
+            return render(prims, rotation, W, H, ground, ss, exposure, cache, dither, floor)
+        finally:
+            KEY, FILL, KEY_COL, FILL_COL, AMB_COL = saved
+            _MOOD = None
     if cache:
-        k = _key(prims, rotation, W, H, ground, ss, exposure, dither, *(() if floor else ("nofloor",)))
+        k = _key(prims, rotation, W, H, ground, ss, exposure, dither, *(() if floor else ("nofloor",)),
+                 *((_MOOD,) if _MOOD else ()))
         fn = os.path.join(CACHE, k[:2], k + '.npy')
         if os.path.exists(fn):
             return np.load(fn)

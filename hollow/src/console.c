@@ -158,7 +158,7 @@ static void Help(void)
 	Print(true, "GOD  NOCLIP  KILL  HEALTH  KEYS  WEAPONS  ITEMS");
 	Print(true, "GIVE ALL | XP N | GOLD N | LEVEL N | POINTS N");
 	Print(true, "RELIC MAGIC|RARE|UNIQUE   SUMMON GHOUL|KNIGHT|IMP|CULTIST");
-	Print(true, "WARP N  RESTART  REVEAL  FPS  CLEAR  QUIT");
+	Print(true, "WARP N  HERO [0|1]  RESTART  REVEAL  FPS  CLEAR  QUIT");
 }
 
 static void Execute(char *line)
@@ -270,6 +270,12 @@ static void Execute(char *line)
 	{
 		p->rpg.statpoints += n > 0 ? n : 5;
 		Print(false, "%d STAT POINTS TO SPEND.", p->rpg.statpoints);
+	}
+	else if (!strcmp(cmd, "hero"))
+	{	// swap between the class's two heroes (portrait and model)
+		p->rpg.hero = arg[0] ? (n & 1) : !p->rpg.hero;
+		PlayerHero[p - players] = p->rpg.hero;
+		Print(false, "HERO %d.", p->rpg.hero);
 	}
 	else if (!strcmp(cmd, "gold"))
 	{

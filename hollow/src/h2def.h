@@ -864,6 +864,7 @@ extern boolean cmdfrag; // true if a CMD_FRAG packet should be sent out every
 
 extern boolean playeringame[MAXPLAYERS];
 extern pclass_t PlayerClass[MAXPLAYERS];
+extern byte PlayerHero[MAXPLAYERS];
 
 extern int consoleplayer; // player taking events and displaying
 

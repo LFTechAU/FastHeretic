@@ -9,7 +9,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from lib import pal, tex, spr, gfx, sfx, mus, items, pickups, startup, portraits, monsters, fpweapons, characters, info as infomod   # noqa: E402
+from lib import render3d, pal, tex, spr, gfx, sfx, mus, items, pickups, startup, portraits, monsters, fpweapons, characters, info as infomod   # noqa: E402
 from lib.wad import Wad, patch, flat, raw                      # noqa: E402
 
 # ------------------------------------------------------------------ textures
@@ -236,8 +236,14 @@ def ui(w):
         P('HMLF%02d' % lv, G.hud_orb(lv, 'blood'))
         P('HMMF%02d' % lv, G.hud_orb(lv, 'blue'))
     P('HMBAR', G.hud_bar())
-    for n, d in portraits.build():      # the status-bar portraits (lib/portraits.py)
+    for n, d in portraits.build():      # hero portraits, bar and hero screen (lib/portraits.py)
         w.add(n, d)
+    # the hero screen's frame (mn_menu.c DrawHeroMenu: frame 186,46, portrait 190,50)
+    fr = np.zeros((84, 72, 3)) + np.array([6.0, 5, 5])
+    for i, t in enumerate((0.85, 0.55, 0.3)):
+        fr[i, i:72 - i] = fr[83 - i, i:72 - i] = tex.ramp_rgb('gold', t)
+        fr[i:84 - i, i] = fr[i:84 - i, 71 - i] = tex.ramp_rgb('gold', t)
+    P('HMPFRAME', G.q(fr, 0))
     P('HMXP4', G.q(tex.ramp_rgb('gold', np.array([[0.85] * 4, [0.55] * 4]))))
     P('HMXP1', G.q(tex.ramp_rgb('gold', np.array([[0.85], [0.55]]))))
     # character screen panel (rpg.c draws it at 56,16)
@@ -299,8 +305,10 @@ def ui(w):
         P('HMORB%d' % i, G.orb(9, 'fire', 0.3 + i * 0.1))
     for c, rr in zip('FCM', ('blood', 'swamp', 'arcane')):
         P('M_%sBOX' % c, G.q(G.box(84, 70, 'cstone', 0.15)))
+        # the class screen's walking hero: the real player model, front view
+        fn = characters.TABLE[{'F': 'PLAY', 'C': 'CLER', 'M': 'MAGE'}[c]][0]
         for k in range(4):
-            img = spr.shape('monster', 32, 56, rr, k, 0)
+            img = render3d.render(monsters.frame_prims(fn, 'walk', k / 4.0, seed=65 + k), 1, 46, 72)
             P('M_%sWALK%d' % (c, k + 1), img)
     # full-screen pictures
     w.add('TITLE', raw(startup.title320()))         # the loading-screen art, in the game palette

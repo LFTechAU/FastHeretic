@@ -52,6 +52,7 @@ typedef enum
 	MENU_SAVE,
 	MENU_OPTIONS3,
 	MENU_OPTIONS4,
+	MENU_HERO,		// Lytelfort: one of two heroes per class
 	MENU_NONE
 } MenuType_t;
 
@@ -86,6 +87,8 @@ static void SetMenu(MenuType_t menu);
 static void SCQuitGame(int option);
 static void SCClass(int option);
 static void SCSkill(int option);
+static void SCHero(int option);
+static void DrawHeroMenu(void);
 static void SCMouseSensi(int option);
 static void SCSfxVolume(int option);
 static void SCMusicVolume(int option);
@@ -143,6 +146,7 @@ static int MauloBaseLump;
 static Menu_t *CurrentMenu;
 static int CurrentItPos;
 static int MenuPClass;
+static int MenuPHero;
 static int MenuTime;
 static boolean soundchanged;
 
@@ -194,6 +198,21 @@ static Menu_t ClassMenu =
 	3, ClassItems,
 	0,
 	MENU_MAIN
+};
+
+static MenuItem_t HeroItems[] =
+{
+	{ ITT_EFUNC, NULL, SCHero, 0, MENU_NONE },
+	{ ITT_EFUNC, NULL, SCHero, 1, MENU_NONE }
+};
+
+static Menu_t HeroMenu =
+{
+	44, 84,
+	DrawHeroMenu,
+	2, HeroItems,
+	0,
+	MENU_CLASS
 };
 
 static MenuItem_t FilesItems[] =
@@ -272,7 +291,7 @@ static Menu_t SkillMenu =
 	DrawSkillMenu,
 	5, SkillItems,
 	2,
-	MENU_CLASS
+	MENU_HERO
 };
 
 static MenuItem_t OptionsItems[] =
@@ -363,7 +382,8 @@ static Menu_t *Menus[] =
 	&LoadMenu,
 	&SaveMenu,
 	&Options3Menu,
-	&Options4Menu
+	&Options4Menu,
+	&HeroMenu
 };
 
 #if (APPVER_HEXENREV >= AV_HR_HEX10A)
@@ -731,6 +751,46 @@ static void DrawClassMenu(void)
 	V_DrawPatch(174+24, 8+12,
 		W_CacheLumpNum(W_GetNumForName(walkLumpName[class])
 		+((MenuTime>>3)&3), PU_CACHE));
+}
+
+//==========================================================================
+//
+// DrawHeroMenu: the two heroes of the chosen class, the one under the
+// cursor shown large in a gold frame (HP<class><hero>, drawn by the WAD
+// builder's portraits.py)
+//
+//==========================================================================
+
+static char *HeroNames[3][2] =
+{
+	{ "GARROW", "ELSWYTH" },
+	{ "ROOK", "WREN" },
+	{ "MORWEN", "YSOLDE" }
+};
+static char *HeroLines[3][2][2] =
+{
+	{ { "A SMITH'S SON", "OF THE FORT" }, { "SWORN SHIELD", "OF THE KEEP" } },
+	{ { "A POACHER OFF", "THE MOOR" }, { "THE CHAPEL'S", "QUIET KNIFE" } },
+	{ { "LAST OF THE", "ABBEY'S SCHOLARS" }, { "A FIRE-READER", "FROM THE SOUTH" } }
+};
+
+static void DrawHeroMenu(void)
+{
+	char name[9];
+	int hero = CurrentMenu->items[CurrentItPos].option;
+	int c = MenuPClass;
+	int lump;
+
+	MN_DrTextB("CHOOSE YOUR HERO:", 34, 24);
+	lump = W_CheckNumForName("HMPFRAME");
+	if (lump >= 0)
+		V_DrawPatch(186, 46, W_CacheLumpNum(lump, PU_CACHE));
+	sprintf(name, "HP%c%d", "WHE"[c], hero);
+	lump = W_CheckNumForName(name);
+	if (lump >= 0)
+		V_DrawPatch(190, 50, W_CacheLumpNum(lump, PU_CACHE));
+	MN_DrTextA(HeroLines[c][hero][0], 44, 134);
+	MN_DrTextA(HeroLines[c][hero][1], 44, 144);
 }
 
 //---------------------------------------------------------------------------
@@ -1228,6 +1288,14 @@ static void SCClass(int option)
 			SkillItems[4].text = "INFERNO";
 			break;
 	}
+	HeroItems[0].text = HeroNames[MenuPClass][0];
+	HeroItems[1].text = HeroNames[MenuPClass][1];
+	SetMenu(MENU_HERO);
+}
+
+static void SCHero(int option)
+{
+	MenuPHero = option;
 	SetMenu(MENU_SKILL);
 }
 
@@ -1242,6 +1310,7 @@ static void SCSkill(int option)
 	extern int SB_state;
 
 	PlayerClass[consoleplayer] = MenuPClass;
+	PlayerHero[consoleplayer] = MenuPHero;
 	G_DeferredNewGame(option);
 	SB_SetClassData();
 	SB_state = -1;

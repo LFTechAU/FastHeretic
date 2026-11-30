@@ -39,6 +39,7 @@ typedef struct
 	int gold;
 	int bonus[NUMAFFIXES];		// totals from relics
 	int relics;					// relics found
+	int hero;					// 0 the class's man, 1 its woman (portrait, model)
 } rpg_t;
 
 struct player_s;

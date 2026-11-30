@@ -3091,7 +3091,7 @@ static int hm_facelevel = -1, hm_faceweapons = -1, hm_facehealth = -1;
 static void HM_FaceTicker(void)
 {
 	player_t *p = &players[consoleplayer];
-	int life, maxlife, stage, i, w;
+	int life, maxlife, stage, i, w, hero;
 	char name[9];
 	char cls;
 
@@ -3139,20 +3139,21 @@ static void HM_FaceTicker(void)
 	hm_faceweapons = w;
 	hm_facehealth = life;
 
+	hero = (p->rpg.level > 0 ? p->rpg.hero : PlayerHero[p - players]) & 1;
 	if(life <= 0)
 	{
-		sprintf(name, "HF%cD", cls);
+		sprintf(name, "HF%c%dD", cls, hero);
 	}
 	else if((p->cheats & CF_GODMODE) || p->powers[pw_invulnerability])
 	{
-		sprintf(name, "HF%cG", cls);
+		sprintf(name, "HF%c%dG", cls, hero);
 	}
 	else
 	{
 		stage = maxlife > 0 ? 4 - life*5/(maxlife+1) : 0;
 		if(stage < 0) stage = 0;
 		if(stage > 4) stage = 4;
-		sprintf(name, "HF%c%d%d", cls, stage, hm_faceexpr);
+		sprintf(name, "HF%c%d%d%d", cls, hero, stage, hm_faceexpr);
 	}
 	hm_face = W_CheckNumForName(name);
 }

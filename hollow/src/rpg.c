@@ -53,6 +53,7 @@ void RPG_NewPlayer(player_t *p)
 		c = 0;
 	memset(&p->rpg, 0, sizeof(p->rpg));
 	p->rpg.level = 1;
+	p->rpg.hero = PlayerHero[p - players];
 	for (i = 0; i < RPG_NUMSTATS; i++)
 		p->rpg.stat[i] = BaseStats[c][i];
 }

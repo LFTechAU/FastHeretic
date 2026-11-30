@@ -342,6 +342,9 @@ SPR_ABAT,
 #endif
 SPR_HGLD,	// Hollow: gold pile
 SPR_HCHM,	// Hollow: charm
+SPR_PLYW,	// Lytelfort: the heroines (hero 1) of the three classes,
+SPR_CLEW,	// drawn in place of PLAY/CLER/MAGE by r_things.c
+SPR_MAGW,
 NUMSPRITES
 } spritenum_t;
 
