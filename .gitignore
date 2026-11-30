@@ -5,3 +5,5 @@ dist/
 *.map
 *.WAD
 *.wad
+hollow/wad/HOLLOW.WAD
+__pycache__/
