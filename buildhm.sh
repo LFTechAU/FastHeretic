@@ -85,7 +85,7 @@ HEXEN_C="am_map a_action ct_chat d_net f_finale g_game h2_main info in_lude mn_m
  p_acs p_anim p_ceilng p_doors p_enemy p_floor p_inter p_lights p_map p_maputl p_mobj p_plats \
  p_pspr p_setup p_sight p_spec p_switch p_telept p_tick p_things p_user po_man r_bsp r_data \
  r_draw r_main r_plane r_segs r_things sb_bar sc_man sn_sonix st_start sv_save sounds tables \
- v_video w_wad z_zone i_cdmus i_cyber i_ibm i_sound"
+ v_video w_wad z_zone i_cdmus i_cyber i_ibm i_sound rpg"
 SHARED_C="r_fhdraw fh_cpu fh_uncap fh_bench i_text fh_modey fhvideo fh_vesa fh_hires"   # shared with FastHeretic (heretic/)
 FDSND_C="ns_adbfx ns_awe32 ns_cd ns_cms ns_dma ns_dpmi ns_dsney ns_esfm ns_fxm ns_gold ns_gus ns_gusau \
  ns_gusmi ns_imfc ns_irq ns_llm ns_lpt ns_lptmusic ns_midi ns_mpu401 ns_multi ns_music ns_pas16 ns_pcfx \

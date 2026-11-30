@@ -909,6 +909,9 @@ static void DrawAndBlit(void)
 		}
 	}
 
+	// Hollow: character screen
+	RPG_Drawer();
+
 	// Draw current message
 	DrawMessage();
 

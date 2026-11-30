@@ -198,7 +198,7 @@ boolean P_GiveMana(player_t *player, manatype_t mana, int count)
 	{
 		I_Error("P_GiveMana: bad type %i", mana);
 	}
-	if(player->mana[mana] == MAX_MANA)
+	if(player->mana[mana] == RPG_MaxMana(player))
 	{
 		return(false);
 	}
@@ -209,9 +209,9 @@ boolean P_GiveMana(player_t *player, manatype_t mana, int count)
 	prevMana = player->mana[mana];
 
 	player->mana[mana] += count;
-	if(player->mana[mana] > MAX_MANA)
+	if(player->mana[mana] > RPG_MaxMana(player))
 	{
-		player->mana[mana] = MAX_MANA;
+		player->mana[mana] = RPG_MaxMana(player);
 	}
 	if(player->class == PCLASS_FIGHTER && player->readyweapon == WP_SECOND
 	&& mana == MANA_1 && prevMana <= 0)
@@ -600,7 +600,7 @@ boolean P_GiveBody(player_t *player, int num)
 {
 	int max;
 
-	max = MAXHEALTH;
+	max = RPG_MaxHealth(player);
 	if(player->morphTics)
 	{
 		max = MAXMORPHHEALTH;
@@ -1402,6 +1402,17 @@ void P_TouchSpecialThing(mobj_t *special, mobj_t *toucher)
 				special);
 			return;
 
+		// Hollow: gold and relics
+		case SPR_HGLD:
+		case SPR_HCHM:
+			if(!RPG_TouchItem(player, special))
+			{
+				return;
+			}
+			sound = special->sprite == SPR_HCHM ? SFX_PICKUP_PIECE : SFX_PICKUP_ITEM;
+			respawn = false;
+			break;
+
 		default:
 			I_Error("P_SpecialThing: Unknown gettable thing");
 	}
@@ -1476,6 +1487,11 @@ void P_KillMobj(mobj_t *source, mobj_t *target)
 	target->flags |= MF_CORPSE|MF_DROPOFF;
 	target->flags2 &= ~MF2_PASSMOBJ;
 	target->height >>= 2;
+	if(source && source->player && target->flags&MF_COUNTKILL)
+	{ // Hollow: experience and loot
+		RPG_KilledMonster(source->player, target);
+		RPG_DropLoot(target, source->player);
+	}
 	if((target->flags&MF_COUNTKILL || target->type == MT_ZBELL) 
 		 && target->special)
 	{ // Initiate monster death actions
@@ -2054,6 +2070,22 @@ void P_DamageMobj
 			target->momx = target->momy = 0;
 		}
 #endif // APPVER_HEXENREV >= AV_HR_HEXDEMOA
+		return;
+	}
+	// Hollow: character stats
+	if(source && source->player && source != target && damage < 10000
+		&& !target->player)
+	{ // the player's main stat and relics add to all damage they do
+		damage += damage*RPG_DamageBonus(source->player)/100;
+	}
+	if(target->player && source && !source->player && damage < 10000
+		&& target->player->rpg.level > 0
+		&& P_Random() < RPG_BlockChance(target->player)*256/100)
+	{ // blocked
+		if(target->player == &players[consoleplayer])
+		{
+			S_StartSound(target, SFX_FIGHTER_HAMMER_HITWALL);
+		}
 		return;
 	}
 	if ((target->flags2&MF2_INVULNERABLE) && damage < 10000)

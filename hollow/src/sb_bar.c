@@ -2066,9 +2066,9 @@ void DrawMainBar(void)
 		{
 			temp = 0;
 		}
-		else if(temp > 100)
-		{
-			temp = 100;
+		else if(temp > 999)
+		{ // Hollow: life can go past 100
+			temp = 999;
 		}
 		if(oldlife != temp)
 		{

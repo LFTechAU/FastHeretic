@@ -9,7 +9,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from lib import pal, tex, spr, gfx, sfx, mus, info as infomod   # noqa: E402
+from lib import pal, tex, spr, gfx, sfx, mus, items, info as infomod   # noqa: E402
 from lib.wad import Wad, patch, flat, raw                      # noqa: E402
 
 # ------------------------------------------------------------------ textures
@@ -193,6 +193,11 @@ def ui(w):
     for n in ('INVGEML1', 'INVGEML2', 'INVGEMR1', 'INVGEMR2'):
         P(n, G.orb(3, 'blood'))
     P('KILLS', G.q(G.box(8, 30)))
+    # character screen panel (rpg.c draws it at 56,16)
+    chp = G.panel(100, 208, seed=12, light=0.2)
+    chp[:, :2] = tex.ramp_rgb('gold', 0.5)
+    chp[:, -2:] = tex.ramp_rgb('gold', 0.2)
+    P('HMCHAR', G.q(chp))
     P('PAUSED', G.text_on(np.full((24, 120), -1, np.int32), 'PAUSED', 60, 0, 18))
     P('ARTIBOX', G.q(G.box(28, 28, 'cstone', 0.05)))
     for s in ('wpslot0', 'wpslot1', 'wpslot2', 'wpfull0', 'wpfull1', 'wpfull2'):
@@ -303,7 +308,10 @@ def build(out, preview=None):
     # sprites
     inf = infomod.load()
     w.add('S_START')
-    for n, d in spr.build(infomod, inf, set()):
+    own = items.build()
+    for n, d in own:
+        w.add(n, d)
+    for n, d in spr.build(infomod, inf, set(n for n, _ in own)):
         w.add(n, d)
     w.add('S_END')
     flats(w)

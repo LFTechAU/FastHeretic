@@ -672,6 +672,8 @@ typedef struct
 ================
 */
 
+#include "rpg.h"
+
 typedef struct player_s
 {
 	mobj_t *mo;
@@ -739,6 +741,7 @@ typedef struct player_s
 #if (APPVER_HEXENREV >= AV_HR_HEX10A)
 	unsigned int worldTimer;			// total time the player's been playing
 #endif
+	rpg_t		rpg;					// Hollow: experience, stats, gold, relics
 } player_t;
 
 #define CF_NOCLIP		1

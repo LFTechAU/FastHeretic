@@ -633,7 +633,7 @@ void G_BuildTiccmd (ticcmd_t *cmd)
 	}
 #else
 	else if(gamekeydown[KEY_BACKSLASH] && !cmd->arti 
-	&& (players[consoleplayer].mo->health < MAXHEALTH))
+	&& (players[consoleplayer].mo->health < RPG_MaxHealth(&players[consoleplayer])))
 	{
 		gamekeydown[KEY_BACKSLASH] = false;
 		cmd->arti = arti_health;						
@@ -677,7 +677,7 @@ void G_BuildTiccmd (ticcmd_t *cmd)
 	}
 #if (APPVER_HEXENREV < AV_HR_HEX10A)
 	else if(gamekeydown[KEY_SIX] && !cmd->arti
-	&& (players[consoleplayer].mo->health < MAXHEALTH))
+	&& (players[consoleplayer].mo->health < RPG_MaxHealth(&players[consoleplayer])))
 	{
 		gamekeydown[KEY_SIX] = false;
 		cmd->arti = arti_health;
@@ -907,6 +907,10 @@ boolean G_Responder(event_t *ev)
 	extern boolean MenuActive;
 
 	plr = &players[consoleplayer];
+	if(RPG_Responder(ev->type, ev->data1))
+	{ // Hollow: character screen
+		return(true);
+	}
 	if(ev->type == ev_keyup && ev->data1 == key_useartifact)
 	{ // flag to denote that it's okay to use an artifact
 		if(!inventory)
@@ -1224,6 +1228,7 @@ void G_Ticker(void)
 	{
 		case GS_LEVEL:
 			P_Ticker ();
+			RPG_Ticker();
 			SB_Ticker ();
 			AM_Ticker ();
 			CT_Ticker();
@@ -1374,6 +1379,7 @@ void G_PlayerReborn(int player)
 #endif
 	int frags[MAXPLAYERS];
 	int killcount, itemcount, secretcount;
+	rpg_t rpg;
 #if (APPVER_HEXENREV >= AV_HR_HEXDEMOB)
 	uint worldTimer;
 #else
@@ -1385,6 +1391,7 @@ void G_PlayerReborn(int player)
 	secret = false;
 #endif
 	memcpy(frags, players[player].frags, sizeof(frags));
+	rpg = players[player].rpg;	// Hollow: the character survives death
 	killcount = players[player].killcount;
 	itemcount = players[player].itemcount;
 	secretcount = players[player].secretcount;
@@ -1409,10 +1416,15 @@ void G_PlayerReborn(int player)
 	players[player].worldTimer = worldTimer;
 #endif
 	players[player].class = PlayerClass[player];
+	players[player].rpg = rpg;
+	if(rpg.level <= 0)
+	{ // new game
+		RPG_NewPlayer(&players[player]);
+	}
 
 	p->usedown = p->attackdown = true; // don't do anything immediately
 	p->playerstate = PST_LIVE;
-	p->health = MAXHEALTH;
+	p->health = RPG_MaxHealth(p);
 	p->readyweapon = p->pendingweapon = WP_FIRST;
 	p->weaponowned[WP_FIRST] = true;
 	p->messageTics = 0;
@@ -2022,6 +2034,7 @@ void G_InitNew(skill_t skill, int episode, int map)
 	for(i = 0; i < MAXPLAYERS; i++)
 	{
 		players[i].playerstate = PST_REBORN;
+		players[i].rpg.level = 0;	// Hollow: a new character
 #if (APPVER_HEXENREV >= AV_HR_HEX10A)
 		players[i].worldTimer = 0;
 #endif

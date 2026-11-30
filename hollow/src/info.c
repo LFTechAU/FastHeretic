@@ -102,6 +102,7 @@ char *sprnames[NUMSPRITES] = {
 #ifndef APPVER_DEMO
 ,"KORX","ABAT"
 #endif
+,"HGLD","HCHM"
 };
 
 void A_FreeTargMobj ();
@@ -3454,6 +3455,12 @@ state_t	states[NUMSTATES] = {
 {SPR_ABAT,2,2,A_BatMove,S_BAT1,0,0},	// S_BAT3
 {SPR_ABAT,0,2,NULL,S_NULL,0,0}	// S_BAT_DEATH
 #endif // APPVER_DEMO
+,{SPR_HGLD,0,-1,NULL,S_NULL,0,0},	// S_HGOLD_S
+{SPR_HGLD,1,-1,NULL,S_NULL,0,0},	// S_HGOLD_M
+{SPR_HGLD,2,-1,NULL,S_NULL,0,0},	// S_HGOLD_L
+{SPR_HCHM,32768,-1,NULL,S_NULL,0,0},	// S_HCHARM_MAGIC
+{SPR_HCHM,32769,-1,NULL,S_NULL,0,0},	// S_HCHARM_RARE
+{SPR_HCHM,32770,-1,NULL,S_NULL,0,0},	// S_HCHARM_UNIQUE
 };
 
 
@@ -14492,5 +14499,59 @@ MF_NOBLOCKMAP|MF_NOGRAVITY|MF_MISSILE,		// flags
 MF2_PASSMOBJ|MF2_NOTELEPORT		// flags2
  }
 #endif // APPVER_DEMO
+,
+{		// MT_HGOLD
+9100,		// doomednum
+S_HGOLD_S,		// spawnstate
+1000,		// spawnhealth
+S_NULL,		// seestate
+SFX_NONE,		// seesound
+8,		// reactiontime
+SFX_NONE,		// attacksound
+S_NULL,		// painstate
+0,		// painchance
+SFX_NONE,		// painsound
+S_NULL,		// meleestate
+S_NULL,		// missilestate
+S_NULL,		// crashstate
+S_NULL,		// deathstate
+S_NULL,		// xdeathstate
+SFX_NONE,		// deathsound
+0,		// speed
+12*FRACUNIT,		// radius
+12*FRACUNIT,		// height
+100,		// mass
+0,		// damage
+SFX_NONE,		// activesound
+MF_SPECIAL,		// flags
+0		// flags2
+ },
+
+{		// MT_HCHARM
+9101,		// doomednum
+S_HCHARM_MAGIC,		// spawnstate
+1000,		// spawnhealth
+S_NULL,		// seestate
+SFX_NONE,		// seesound
+8,		// reactiontime
+SFX_NONE,		// attacksound
+S_NULL,		// painstate
+0,		// painchance
+SFX_NONE,		// painsound
+S_NULL,		// meleestate
+S_NULL,		// missilestate
+S_NULL,		// crashstate
+S_NULL,		// deathstate
+S_NULL,		// xdeathstate
+SFX_NONE,		// deathsound
+0,		// speed
+12*FRACUNIT,		// radius
+12*FRACUNIT,		// height
+100,		// mass
+0,		// damage
+SFX_NONE,		// activesound
+MF_SPECIAL,		// flags
+0		// flags2
+ }
 };
 

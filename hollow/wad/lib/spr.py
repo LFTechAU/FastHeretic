@@ -106,6 +106,7 @@ def build(info_mod, info, have):
     frames = info_mod.sprite_frames(info)
     owner = info_mod.sprite_owner(info)
     psp = info_mod.psprite_sprites(info)
+    dead = info_mod.death_frames(info)
     out = []
     for name in info['sprites']:
         seed = _hash(name)
@@ -132,5 +133,16 @@ def build(info_mod, info, have):
                 kind, W, H = 'deco', max(10, min(64, r * 2)), max(12, min(96, h or 24))
             img = shape(kind, int(W), int(H), ramp, fr, seed)
             top = H if kind != 'missile' else H // 2 + 4
+            prog = dead.get((name, fr))
+            if prog and kind == 'monster':
+                # collapse: squash towards the floor, widen, darken
+                nh = max(4, int(H * (1 - prog * 0.85)))
+                rows = (np.arange(nh) * H / nh).astype(int)
+                img = img[rows]
+                if prog > 0.6:
+                    img = np.where(img >= 0, np.minimum(img, (img // 16) * 16 + 6), img)
+                    blood = np.full((3, img.shape[1]), pal.RAMP['blood'] + 4)
+                    img = np.vstack([img, blood])
+                top = img.shape[0]
             out.append((lump, patch(img, left=int(W) // 2, top=top)))
     return out

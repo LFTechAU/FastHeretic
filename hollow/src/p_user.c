@@ -615,7 +615,7 @@ boolean P_UndoPlayerMorph(player_t *player)
 		mo->flags |= MF_NOGRAVITY;
 	}
 	player->morphTics = 0;
-	player->health = mo->health = MAXHEALTH;
+	player->health = mo->health = RPG_MaxHealth(player);
 	player->mo = mo;
 	player->class = PlayerClass[playerNum];
 	angle >>= ANGLETOFINESHIFT;

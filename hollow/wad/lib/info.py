@@ -113,3 +113,22 @@ def psprite_sprites(info):
     sure = walk(set(re.findall(r'\b(S_\w+)', src[i:j])))
     maybe = walk(set(re.findall(r'\b(S_\w+)', src))) - set(own)
     return sure | maybe
+
+
+def death_frames(info):
+    """(sprite, frame) -> 0..1 progress through a death sequence"""
+    st, idx = info['states'], info['stateindex']
+    out = {}
+    for mo in info['mobjs']:
+        for f in ('deathstate', 'xdeathstate'):
+            n = mo[f]
+            chain = []
+            seen = set()
+            while n in idx and n != 'S_NULL' and n not in seen:
+                seen.add(n)
+                k = idx[n]
+                chain.append((st[k]['sprite'], st[k]['frame']))
+                n = st[k]['next']
+            for i, sf in enumerate(chain):
+                out.setdefault(sf, (i + 1) / len(chain))
+    return out

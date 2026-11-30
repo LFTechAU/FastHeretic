@@ -340,6 +340,8 @@ SPR_WATR,
 SPR_KORX,
 SPR_ABAT,
 #endif
+SPR_HGLD,	// Hollow: gold pile
+SPR_HCHM,	// Hollow: charm
 NUMSPRITES
 } spritenum_t;
 
@@ -3271,6 +3273,12 @@ S_BAT2,
 S_BAT3,
 S_BAT_DEATH,
 #endif // APPVER_DEMO
+S_HGOLD_S,	// Hollow: small, medium and large gold
+S_HGOLD_M,
+S_HGOLD_L,
+S_HCHARM_MAGIC,	// Hollow: charms by quality
+S_HCHARM_RARE,
+S_HCHARM_UNIQUE,
 NUMSTATES
 } statenum_t;
 
@@ -3727,6 +3735,8 @@ MT_KORAX_BOLT,
 MT_BAT_SPAWNER,
 MT_BAT,
 #endif
+MT_HGOLD,	// Hollow: gold (health = amount)
+MT_HCHARM,	// Hollow: charm (special1 = charm index)
 NUMMOBJTYPES} mobjtype_t;
 
 typedef struct {
