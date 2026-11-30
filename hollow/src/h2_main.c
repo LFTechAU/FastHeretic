@@ -444,6 +444,9 @@ void H2_Main(void)
 	p = M_CheckParm("-record");
 	if(p && p < myargc-1)
 	{
+#ifdef HOLLOW_DEVLUMPS
+		{ extern void HM_BotInit(void); HM_BotInit(); }
+#endif
 		G_RecordDemo(startskill, 1, startepisode, startmap, myargv[p+1]);
 		H2_GameLoop(); // Never returns
 	}

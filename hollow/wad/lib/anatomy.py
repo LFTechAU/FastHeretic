@@ -204,3 +204,107 @@ def chunks(mats, n, phase, seed=1, size=3.0, spread=14, rot=True):
         out.append(ell(c, (r * 1.3, r, r * 0.8), m, 0.5,
                        R=rot_z(rng.uniform(0, 360)) @ rot_x(rng.uniform(0, 360) if rot else 0)))
     return out
+
+
+# ------------------------------------------------------------ realistic hands
+FINGERS = (   # name: across offset (palm widths), length scale, radius scale, knuckle recess
+    ('index', 0.36, 0.96, 1.00, 0.03),
+    ('middle', 0.12, 1.00, 1.02, 0.00),
+    ('ring', -0.12, 0.94, 0.96, 0.03),
+    ('little', -0.35, 0.76, 0.86, 0.10),
+)
+CURLS = {     # finger joint angles (MCP, PIP, DIP) in degrees for each hand pose
+    'fist': (88, 100, 60),
+    'grip': (68, 82, 62),
+    'relaxed': (22, 30, 20),
+    'open': (8, 6, 4),
+    'claw': (30, 55, 40),
+    'point': (60, 95, 60),      # all but the index curled (index uses 'open')
+}
+
+
+def _bend(d, n, ang):
+    a = math.radians(ang)
+    return d * math.cos(a) - n * math.sin(a)
+
+
+def human_hand(wrist, d, across, n, size, skin, tone=0.5, pose='grip', spread=0.0,
+               glove=None, nails='nail', thumb=None, fingers_mat=None):
+    """an anatomical hand: palm (metacarpals, thenar and hypothenar pads),
+    four three-jointed fingers with knuckles and nails, an opposable thumb.
+
+    d: from wrist to knuckles; across: from the little finger towards the
+    index finger; n: out of the back of the hand. Sizes in palm lengths."""
+    s = size
+    d, across, n = unit(d), unit(across), unit(n)
+    R = np.stack([across, d, n], 1)
+    m = glove or skin
+    fm = fingers_mat or m
+    out = []
+    # palm: broad, thin, slightly cupped, wider at the knuckles
+    out.append(ell(wrist + d * s * 0.5, (s * 0.44, s * 0.52, s * 0.17), m, tone, R=R))
+    out.append(ell(wrist + d * s * 0.78 + n * s * 0.01, (s * 0.47, s * 0.22, s * 0.16), m, tone, R=R))
+    out.append(ell(wrist + d * s * 0.32 + across * s * 0.26 - n * s * 0.08,
+                   (s * 0.2, s * 0.3, s * 0.14), m, tone, R=R))                    # thenar pad
+    out.append(ell(wrist + d * s * 0.42 - across * s * 0.3 - n * s * 0.05,
+                   (s * 0.14, s * 0.32, s * 0.12), m, tone, R=R))                  # hypothenar
+    out.append(ell(wrist + d * s * 0.05, (s * 0.36, s * 0.2, s * 0.17), m, tone, R=R))  # wrist
+    c1, c2, c3 = CURLS[pose]
+    for name, ax, ls, rs, rec in FINGERS:
+        if pose == 'point' and name == 'index':
+            a1, a2, a3 = CURLS['open']
+        else:
+            a1, a2, a3 = c1, c2, c3
+        fan = (ax - 0.05) * spread * 0.6
+        dd = unit(d + across * fan)
+        kn = wrist + d * s * (0.98 - rec) + across * ax * s
+        out.append(sphere(kn + n * s * 0.06, s * 0.13 * rs, m, tone * 1.04))   # knuckle
+        L = (s * 0.5 * ls, s * 0.31 * ls, s * 0.24 * ls)
+        r = s * 0.105 * rs
+        p = kn
+        ang = 0
+        for k, (seg, a) in enumerate(zip(L, (a1, a2, a3))):
+            ang += a
+            q = p + _bend(dd, n, ang) * seg
+            rr0, rr1 = r * (1 - k * 0.1), r * (0.9 - k * 0.1)
+            out.append(cap(p, q, rr0, fm, tone, r1=rr1))
+            if k < 2:
+                out.append(sphere(q, rr1 * 1.05, fm, tone))                   # joint
+            p = q
+        if nails and fm == skin:
+            tipdir = _bend(dd, n, ang)
+            nn = unit(np.cross(across, tipdir))       # back of the fingertip
+            out.append(ell(p - tipdir * s * 0.07 + nn * r * 0.75, (r * 0.75, s * 0.08, r * 0.2),
+                           nails, 0.5, R=np.stack([across, tipdir, nn], 1), smooth=0.2))
+    # thumb: from the base of the palm, opposed across the fingers
+    tm = thumb or m
+    tb = wrist + d * s * 0.2 + across * s * 0.34 - n * s * 0.06
+    if pose in ('fist', 'grip'):
+        dirs = [unit(d * 0.75 + across * 0.45 - n * 0.5), unit(d * 0.55 - across * 0.25 - n * 0.8),
+                unit(d * 0.2 - across * 0.85 - n * 0.5)]
+    elif pose == 'claw':
+        dirs = [unit(d * 0.6 + across * 0.6 - n * 0.4), unit(d * 0.8 + across * 0.1 - n * 0.5),
+                unit(d * 0.7 - across * 0.2 - n * 0.7)]
+    else:
+        o = 0.6 + spread * 0.5
+        dirs = [unit(d * 0.6 + across * o - n * 0.25), unit(d * 0.75 + across * o * 0.7 - n * 0.2),
+                unit(d * 0.85 + across * o * 0.4 - n * 0.15)]
+    for k, (seg, rr) in enumerate(zip((0.42, 0.32, 0.27), (0.17, 0.14, 0.125))):
+        q = tb + dirs[k] * s * seg
+        out.append(cap(tb, q, s * rr, tm, tone, r1=s * rr * 0.92))
+        tb = q
+    if nails and tm == skin:
+        nn = unit(np.cross(dirs[2], across) + n * 0.5)
+        out.append(ell(tb - dirs[2] * s * 0.08 + nn * s * 0.09, (s * 0.09, s * 0.1, s * 0.025), nails, 0.5,
+                       R=look(nn), smooth=0.2))
+    return out
+
+
+def forearm(el, wrist, r_el, r_wr, mat, tone=0.5, muscle=True):
+    """a forearm that tapers from a muscular upper half to a narrow wrist"""
+    out = [cap(el, wrist, r_el, mat, tone, r1=r_wr)]
+    if muscle:
+        ax = wrist - el
+        L = np.linalg.norm(ax)
+        out.append(ell(el + ax * 0.28, (r_el * 1.12, r_el * 1.0, L * 0.3), mat, tone, R=look(ax)))
+    return out

@@ -9,7 +9,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from lib import pal, tex, spr, gfx, sfx, mus, items, monsters, fpweapons, characters, info as infomod   # noqa: E402
+from lib import pal, tex, spr, gfx, sfx, mus, items, pickups, monsters, fpweapons, characters, info as infomod   # noqa: E402
 from lib.wad import Wad, patch, flat, raw                      # noqa: E402
 
 # ------------------------------------------------------------------ textures
@@ -321,14 +321,19 @@ def build(out, preview=None):
     for n, d in m2.build():
         w.add(n, d)
     textures(w)
+    # title-screen demos, recorded with the dev bot (hollow/src/hmbot.c, demos/README)
+    for i in (1, 2, 3):
+        fn = os.path.join(HERE, 'demos', 'DEMO%d.LMP' % i)
+        if os.path.exists(fn):
+            w.add('DEMO%d' % i, open(fn, 'rb').read())
     # sprites
     inf = infomod.load()
     w.add('S_START')
-    own = (items.build() + monsters.build() + characters.build() +
+    own = (items.build() + pickups.build() + monsters.build() + characters.build() +
            fpweapons.build(fpweapons.states_from_info(inf)))
     for n, d in own:
         w.add(n, d)
-    skip = monsters.names() | fpweapons.names() | characters.names()
+    skip = pickups.names() | monsters.names() | fpweapons.names() | characters.names()
     for n, d in spr.build(infomod, inf, set(n for n, _ in own), skip=skip):
         w.add(n, d)
     w.add('S_END')

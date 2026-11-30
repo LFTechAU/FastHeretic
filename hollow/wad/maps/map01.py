@@ -1,6 +1,6 @@
 """MAP01 test level: 'Abbey Gate' - moor courtyard, the abbey hall, stairs
 down to a flooded crypt. Placeholder layout for engine testing."""
-from lib.mapgen import Map, rectpts, spac, SPAC_USE, ML_REPEAT, ML_DONTPEGBOTTOM
+from lib.mapgen import DEFAULT_THING, Map, rectpts, spac, SPAC_USE, ML_REPEAT, ML_DONTPEGBOTTOM
 
 # Hexen thing numbers (engine actors, renamed/reskinned later)
 PLAYER1 = 1
@@ -59,6 +59,11 @@ def build():
     m.thing(520, 1100, AFRIT, angle=270)
     m.thing(250, 1500, ETTIN, angle=90)
     m.thing(520, 1760, ETTIN, angle=270)
+    # each class finds its second weapon on the cobbled path
+    base = DEFAULT_THING & ~(32 | 64 | 128)
+    m.thing(384, 300, 8010, angle=90, flags=base | 32)     # Warden: bearded axe
+    m.thing(384, 300, 10, angle=90, flags=base | 64)       # Hexblade: heavy crossbow
+    m.thing(384, 300, 53, angle=90, flags=base | 128)      # Emberwright: frost shards
     m.thing(384, 1000, VIAL)
     m.thing(200, 900, MANA_BLUE)
     m.thing(560, 900, MANA_GREEN)

@@ -1,0 +1,193 @@
+// hmbot.c: development-only demo bot for Hollow.
+//
+// "-hmbot FILE -record DEMOn" drives the player from a waypoint script so the
+// title-screen demos can be recorded without a keyboard. Each line of FILE:
+//     x y          walk to the point
+//     x y use      walk to the point, then press use (doors)
+//     x y wait N   walk to the point, then hold still for N tics
+// Monsters in sight are fought first: melee classes close in, ranged classes
+// keep their distance and strafe. Recording ends a second after the last
+// waypoint. Only built with HOLLOW_DEVLUMPS; the recorded ticcmds play back in
+// any build.
+
+#ifdef HOLLOW_DEVLUMPS
+
+#include <stdio.h>
+#include <string.h>
+#include "h2def.h"
+#include "p_local.h"
+#include "r_local.h"
+
+#define MAXWP 64
+
+boolean hm_bot;
+static int nwp, cur, endwait, holdtics, usetics, stuck, lastx, lasty;
+static int wpx[MAXWP], wpy[MAXWP], wpuse[MAXWP], wpwait[MAXWP];
+
+extern boolean G_CheckDemoStatus(void);
+extern boolean demorecording;
+
+void HM_BotInit(void)
+{
+	FILE *f;
+	char line[80], word[16];
+	int p = M_CheckParm("-hmbot");
+
+	if (!p || p >= myargc-1)
+		return;
+	f = fopen(myargv[p+1], "r");
+	if (!f)
+		I_Error("HM_BotInit: can't open %s", myargv[p+1]);
+	while (nwp < MAXWP && fgets(line, sizeof(line), f))
+	{
+		int n;
+		word[0] = 0;
+		n = 0;
+		if (sscanf(line, "%d %d %15s %d", &wpx[nwp], &wpy[nwp], word, &n) < 2)
+			continue;
+		wpuse[nwp] = !strcmp(word, "use");
+		wpwait[nwp] = !strcmp(word, "wait") ? n : 0;
+		nwp++;
+	}
+	fclose(f);
+	hm_bot = true;
+}
+
+static mobj_t *FindTarget(mobj_t *mo)
+{
+	thinker_t *th;
+	mobj_t *m, *best = NULL;
+	fixed_t bestd = 900*FRACUNIT, d;
+
+	for (th = thinkercap.next; th != &thinkercap; th = th->next)
+	{
+		if (th->function != P_MobjThinker)
+			continue;
+		m = (mobj_t *)th;
+		if (!(m->flags & MF_COUNTKILL) || !(m->flags & MF_SHOOTABLE) || m->health <= 0)
+			continue;
+		d = P_AproxDistance(m->x - mo->x, m->y - mo->y);
+		if (d < bestd && P_CheckSight(mo, m))
+		{
+			bestd = d;
+			best = m;
+		}
+	}
+	return best;
+}
+
+// turn toward an angle; returns the remaining difference
+static int TurnTo(ticcmd_t *cmd, mobj_t *mo, angle_t want, int maxturn)
+{
+	int diff = (int)(want - mo->angle) >> 16;
+	int turn = diff;
+
+	if (turn > maxturn) turn = maxturn;
+	if (turn < -maxturn) turn = -maxturn;
+	cmd->angleturn = turn & ~0xff;
+	if (turn > 0x80 && cmd->angleturn == 0) cmd->angleturn = 0x100;
+	if (turn < -0x80 && cmd->angleturn == 0) cmd->angleturn = -0x100;
+	return diff < 0 ? -diff : diff;
+}
+
+void HM_BotTiccmd(ticcmd_t *cmd)
+{
+	player_t *p = &players[consoleplayer];
+	mobj_t *mo = p->mo, *t;
+	int diff, dist;
+	boolean melee;
+
+	if (!hm_bot || !demorecording)
+		return;
+	cmd->forwardmove = cmd->sidemove = 0;
+	cmd->angleturn = 0;
+	cmd->buttons = 0;
+	cmd->lookfly = 0;
+	cmd->arti = 0;
+	if (!mo || p->playerstate != PST_LIVE)
+	{
+		if (++endwait > 70)
+			G_CheckDemoStatus();	// the bot died: stop recording
+		return;
+	}
+
+	melee = p->class == PCLASS_FIGHTER || (p->class == PCLASS_CLERIC && p->readyweapon == WP_FIRST);
+	t = FindTarget(mo);
+	if (t)
+	{
+		dist = P_AproxDistance(t->x - mo->x, t->y - mo->y) >> FRACBITS;
+		diff = TurnTo(cmd, mo, R_PointToAngle2(mo->x, mo->y, t->x, t->y), 0x700);
+		if (diff < 0x300)
+		{
+			if (!melee || dist < 90)
+				cmd->buttons |= BT_ATTACK;
+		}
+		if (melee)
+		{
+			if (dist > 52 && diff < 0x2000)
+				cmd->forwardmove = 0x30;
+		}
+		else
+		{
+			if (dist > 360)
+				cmd->forwardmove = 0x20;
+			else if (dist < 170)
+				cmd->forwardmove = -0x20;
+			cmd->sidemove = ((gametic / 45) & 1) ? 0x18 : -0x18;
+		}
+		return;
+	}
+
+	if (cur >= nwp)
+	{
+		if (++endwait > 50)
+			G_CheckDemoStatus();
+		return;
+	}
+	if (holdtics > 0)
+	{
+		if (--holdtics == 0)
+			cur++;
+		return;
+	}
+	if (usetics > 0)
+	{
+		if (usetics == 30)
+			cmd->buttons |= BT_USE;
+		if (--usetics == 0)
+			cur++;
+		return;
+	}
+	dist = P_AproxDistance((wpx[cur]<<FRACBITS) - mo->x, (wpy[cur]<<FRACBITS) - mo->y) >> FRACBITS;
+	diff = TurnTo(cmd, mo, R_PointToAngle2(mo->x, mo->y, wpx[cur]<<FRACBITS, wpy[cur]<<FRACBITS),
+		0x500);
+	if (dist < 24)
+	{
+		if (wpuse[cur])
+			usetics = 30;
+		else if (wpwait[cur])
+			holdtics = wpwait[cur];
+		else
+			cur++;
+		return;
+	}
+	if (diff < 0x1800)
+		cmd->forwardmove = dist > 64 ? 0x28 : 0x18;
+	else if (diff < 0x3000)
+		cmd->forwardmove = 0x0c;
+	// give up on a waypoint we can't reach (blocked by a pickup or corpse)
+	if ((mo->x >> FRACBITS) == lastx && (mo->y >> FRACBITS) == lasty && cmd->forwardmove)
+	{
+		if (++stuck > 70)
+		{
+			stuck = 0;
+			cur++;
+		}
+	}
+	else
+		stuck = 0;
+	lastx = mo->x >> FRACBITS;
+	lasty = mo->y >> FRACBITS;
+}
+
+#endif

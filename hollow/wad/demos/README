@@ -1,0 +1,10 @@
+Title-screen demos (DEMO1 Warden, DEMO2 Hexblade, DEMO3 Emberwright), all on MAP01.
+
+They are recorded by the development bot in hollow/src/hmbot.c (dev builds only,
+HMDEFS=-dHOLLOW_DEVLUMPS), which walks route1.txt and fights what it sees:
+
+  HOLLOW.EXE -warp 1 -skill 2 -class 0 -nosound -hmbot ROUTE1.TXT -record DEMO1
+
+(class 1 -> DEMO2, class 2 -> DEMO3). Copy the .LMP files here and rerun mkwad.py.
+A demo stores only the player's inputs, so any change to MAP01, monster or
+weapon behaviour, or the RPG rules desyncs it: re-record all three afterwards.

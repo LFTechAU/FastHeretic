@@ -16,7 +16,7 @@ import os
 import numpy as np
 from .render3d import (sphere, ell, cap, box, disc, tri, cone, look, transform, rot_x, rot_y,
                        rot_z, render, crop, perspective)
-from .anatomy import V, unit, chunks
+from .anatomy import V, unit, chunks, human_hand, forearm
 from .wad import patch
 
 BASE_Y = 170          # screen row of z = 0
@@ -52,65 +52,61 @@ def frame3(d, g):
     return d, g, n
 
 
-def arm(wrist, d, g, style, size=13.0, fist=True, spread=0.0, tone=0.5):
-    """forearm reaching to `wrist` along d, fist around grip axis g (or an
-    open hand with fingers spread when fist is False)"""
+def arm(wrist, d, g, style, size=13.0, fist=True, spread=0.0, tone=0.5, side='r', pose=None):
+    """forearm reaching to `wrist` along d with an anatomical hand. With fist
+    the fingers wrap a grip along axis g (index finger towards +g);
+    otherwise the hand is open, fingers spread by `spread`."""
     fa, cuff, glove, rs = SLEEVES[style]
     d, g, n = frame3(d, g)
+    n = -n if side == 'r' else n          # back of the hand (keeps the hand right- or left-handed)
     el = wrist - d * 120
+    rw, re = size * 0.56, size * 0.86      # wrist and elbow radii of the bare arm
     out = []
     if style == 'ember':
-        # loose sleeve ending in a gold-trimmed cuff
-        out.append(cone(el, wrist - d * 10, size * 1.5, size * 1.25, fa, tone, seed=3))
-        out.append(disc(wrist - d * 10, d, size * 1.3, 1.6, cuff, 0.5))
-        out.append(cap(wrist - d * 12, wrist, size * 0.62, 'flesh', 0.5, r1=size * 0.55))
+        # bare forearm out of a loose sleeve with a gold-trimmed cuff
+        cuffp = wrist - d * size * 2.6
+        out += forearm(el, wrist - d * 1.5, re, rw, 'skin', tone)
+        out.append(cone(el, cuffp, size * 1.45, size * 1.15, fa, tone, seed=3, round=1.0))
+        out.append(disc(cuffp, d, size * 1.2, 1.4, cuff, 0.5))
+        hm, fm = 'skin', None
     elif style == 'warden':
-        out.append(cap(el, wrist - d * 2, size * 0.95 * rs, 'mail', 0.5, r1=size * 0.7 * rs))
-        out.append(cone(wrist - d * 44, wrist - d * 4, size * 0.98 * rs, size * 0.8 * rs, fa, 0.5,
-                        round=0.6))
-        for k in (0.25, 0.6):     # vambrace straps
-            out.append(disc(wrist - d * (4 + 40 * k), d, size * (0.82 + 0.15 * k) * rs + 0.8, 1.4,
-                            'leather', 0.45))
+        out += forearm(el, wrist - d * 2, re * 1.15, rw * 1.1, 'mail', tone, muscle=False)
+        out.append(cone(wrist - d * 46, wrist - d * 5, re * 1.12, rw * 1.25, fa, 0.5, round=0.8))
+        out.append(cone(wrist - d * 8, wrist - d * 1, rw * 1.25, rw * 1.55, fa, 0.5, round=0.5))   # flared cuff
+        for k in (0.3, 0.7):     # vambrace straps and buckles
+            p = wrist - d * (6 + 38 * k)
+            r = rw * 1.25 + (re * 1.12 - rw * 1.25) * k + 0.6
+            out.append(disc(p, d, r, 1.3, 'leather', 0.45))
+            out.append(box(p + n * r, (1.6, 1.6, 0.8), 'iron', 0.55, R=np.stack([g, d, n], 1)))
+        hm, fm = 'glove', None
     else:
-        out.append(cap(el, wrist - d * 4, size * 1.0, cuff, 0.5, r1=size * 0.75, seed=4))
-        out.append(cone(wrist - d * 34, wrist - d * 2, size * 0.85, size * 0.68, fa, 0.5, round=0.5))
-        for k in range(5):        # leather wraps
-            out.append(disc(wrist - d * (6 + k * 6), unit(d + g * 0.15), size * (0.7 + k * 0.03) + 0.5,
-                            0.9, 'leather', 0.38))
-    s = size
-    if fist:
-        R = np.stack([g, d, n], 1)
-        c = wrist + d * s * 0.75
-        out.append(ell(c, (s * 0.66, s * 0.62, s * 0.38), glove, tone, R=R))
-        for i in range(4):        # knuckles and fingers curled round the grip
-            u = (i - 1.5) / 1.5
-            kb = wrist + d * s * (1.25 - abs(u) * 0.08) + g * u * s * 0.5 + n * s * 0.12
-            m = kb + d * s * 0.32 - n * s * 0.42
-            t = m - d * s * 0.3 - n * s * 0.22
-            r = s * (0.21 - abs(u) * 0.02)
-            out.append(sphere(kb, r * 1.1, glove, tone * 1.05))
-            out.append(cap(kb, m, r, glove, tone * 0.95, r1=r * 0.95))
-            out.append(cap(m, t, r * 0.95, glove, tone * 0.9, r1=r * 0.85))
-        tb = wrist + d * s * 0.55 - g * s * 0.55 - n * s * 0.15
-        out.append(cap(tb, tb + d * s * 0.55 - n * s * 0.35 + g * s * 0.15, s * 0.22, glove, tone))
-        if style == 'warden':     # steel plates over the knuckles and the back of the hand
-            out.append(box(wrist + d * s * 1.2 + n * s * 0.36, (s * 0.62, s * 0.2, s * 0.1), 'iron',
-                           0.5, R=R, round=1.0))
-            out.append(box(c + n * s * 0.36, (s * 0.5, s * 0.42, s * 0.08), 'iron', 0.5, R=R, round=1.0))
-    else:
-        out.append(box(wrist + d * s * 0.7, (s * 0.7, s * 0.6, s * 0.28), glove, tone,
-                       R=np.stack([g, d, n], 1), round=s * 0.15))
-        for i in range(4):
-            u = (i - 1.5) / 1.5
-            b = wrist + d * s * 1.25 + g * u * s * 0.5
-            dirn = unit(d + g * u * spread * 0.5 - n * 0.15)
-            m = b + dirn * s * 0.6
-            t = m + unit(dirn - n * 0.35) * s * 0.5
-            out.append(cap(b, m, s * 0.17, glove, tone, r1=s * 0.15))
-            out.append(cap(m, t, s * 0.15, glove, tone, r1=s * 0.12))
-        tb = wrist + d * s * 0.5 - g * s * 0.65
-        out.append(cap(tb, tb + unit(d - g * (0.6 + spread * 0.4)) * s * 0.75, s * 0.18, glove, tone))
+        # hexblade: dark sleeve, leather bracer, fingerless gloves
+        out += forearm(el, wrist - d * 1.5, re, rw, 'skin', tone)
+        out.append(cap(el, wrist - d * 30, re * 1.15, cuff, 0.5, r1=re * 1.05, seed=4))
+        out.append(cone(wrist - d * 30, wrist - d * 3, re * 1.08, rw * 1.18, fa, 0.5, round=0.5))
+        for k in range(4):        # lacing across the bracer
+            out.append(cap(wrist - d * (7 + k * 6) + n * rw * 1.15 - g * 2.5,
+                           wrist - d * (10 + k * 6) + n * rw * 1.15 + g * 2.5, 0.6, 'rope', 0.4))
+        hm, fm = 'glove', 'skin'
+    s = size * 1.75
+    across = g
+    hp = pose or ('grip' if fist else ('open' if spread > 0.5 else 'relaxed'))
+    out += human_hand(wrist, d, across, n, s, 'skin', tone, pose=hp, spread=spread,
+                      glove=None if hm == 'skin' else hm, fingers_mat=fm,
+                      nails='nail' if hm == 'skin' or fm == 'skin' else None,
+                      thumb=fm)
+    if style == 'warden':        # steel plate over the back of the hand
+        out.append(ell(wrist + d * s * 0.5 + n * s * 0.16, (s * 0.4, s * 0.42, s * 0.07), 'iron', 0.5,
+                       R=np.stack([g, d, n], 1), smooth=0.3))
     return out
+
+
+def grip_point(wrist, d, g, size=13.0, side='r'):
+    """centre of the grip inside a closed hand"""
+    d, g, n = frame3(d, g)
+    n = -n if side == 'r' else n
+    s = size * 1.75
+    return wrist + d * s * 0.92 - n * s * 0.26
 
 
 def grip_point(wrist, d, g, size=13.0):
@@ -215,7 +211,7 @@ def warden_fist(frame):
     d = unit(DR + V(0.12 if frame in 'BCD' else 0, 0.2 if frame in 'CD' else 0, 0))
     P = arm(w, d, V(0, -0.3, 1), 'warden', 15)
     if frame in 'AE':    # shield on the off arm at the left edge
-        P += arm(V(-80, 10, 40), DL, V(0, -0.3, 1), 'warden', 15)
+        P += arm(V(-80, 10, 40), DL, V(0, -0.3, 1), 'warden', 15, side='l')
         sc = V(-112, 30, 64)
         P.append(disc(sc, V(0.35, -1, 0.1), 44, 3, 'wood', 0.5, seed=5))
         P.append(disc(sc + V(0, 1, 0), V(0.35, -1, 0.1), 46, 2.2, 'iron', 0.45))
@@ -272,7 +268,7 @@ def warden_sword(frame):
     g = lean(tilt, 0.4)
     d = unit(DR - g * 0.15)
     P = arm(wr, d, g, 'warden', 15)
-    P += arm(wr - g * 24 + V(-6, -4, 0), unit(d + V(0.3, 0, 0)), g, 'warden', 15)   # off hand
+    P += arm(wr - g * 24 + V(-6, -4, 0), unit(d + V(0.3, 0, 0)), g, 'warden', 15, side='l')   # off hand
     gp = grip_point(wr, d, g, 15)
     b = unit(unit(np.cross(V(0, 1, 0), g)) + V(0, 0.3, 0))
     n = unit(np.cross(g, b))
@@ -343,7 +339,7 @@ def crossbow(frame, bolt='steel', runes=0.0, recoil=0.0, flame=0.0):
     # right hand on the grip, left hand under the fore-stock
     P += arm(base - f * 10 + V(6, 0, -12), unit(DR + V(0.1, 0, 0)), unit(V(0, 0.35, 1)), 'hexblade', 13)
     P += arm(base + f * 40 + V(-10, 0, -12), unit(DL + V(0.2, 0, -0.1)), unit(V(1, 0.2, 0)), 'hexblade',
-             13, fist=False)
+             13, fist=False, side='l')
     return P
 
 
@@ -421,7 +417,7 @@ def ember_frost(frame):
     reach = [0, 0.2, 0.45, 0.7, 1.0, 1.0, 0.5][k]
     wr = V(-56 + reach * 40, 10 + reach * 30, 46 + reach * 18)
     d = unit(DL + V(0, reach * 0.3, 0))
-    P = arm(wr, d, V(1, 0, 0.3), 'ember', 13, fist=False, spread=reach)
+    P = arm(wr, d, V(1, 0, 0.3), 'ember', 13, fist=False, spread=reach, side='l')
     c = wr + d * 24
     P.append(sphere(c, 4 + reach * 4, 'icy', 0.7, glow=0.6))
     if k >= 4:
@@ -441,7 +437,7 @@ def ember_storm(frame):
     if k >= 3:
         lift = min(1, (k - 2) / 3) * 22
         lw, rw = lw + V(14, 20, lift), rw + V(-14, 20, lift)
-    P = arm(lw, DL, V(1, 0, 0.3), 'ember', 13, fist=False, spread=0.6)
+    P = arm(lw, DL, V(1, 0, 0.3), 'ember', 13, fist=False, spread=0.6, side='l')
     P += arm(rw, DR, V(-1, 0, 0.3), 'ember', 13, fist=False, spread=0.6)
     a, b = lw + DL * 22 + V(6, 0, 0), rw + DR * 22 - V(6, 0, 0)
     P += lightning(a, b, seed=k * 7, jag=8)

@@ -831,6 +831,9 @@ void G_BuildTiccmd (ticcmd_t *cmd)
 		flyheight += 16;
 	}
 	cmd->lookfly |= flyheight<<4;
+#ifdef HOLLOW_DEVLUMPS
+	{ extern void HM_BotTiccmd(ticcmd_t *cmd); HM_BotTiccmd(cmd); }
+#endif
 
 //
 // special buttons
@@ -2123,6 +2126,7 @@ void G_RecordDemo (skill_t skill, int numplayers, int episode, int map, char *na
 {
 	int             i;
 	
+	G_StartNewInit();	// Hollow: match G_DoPlayDemo
 	G_InitNew (skill, episode, map);
 	usergame = false;
 	strcpy (demoname, name);

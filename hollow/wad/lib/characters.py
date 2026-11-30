@@ -30,35 +30,68 @@ def _pose(action, phase, base):
     return pose
 
 
-def head(J, skin, hair=None, beard=None, helm=None):
+def head(J, skin='skin', hair=None, beard=None, helm=None, hood=False):
+    """a human head: skull, brow, eye sockets with eyes, nose, cheekbones,
+    lips, jaw and chin, ears, neck; optional hair, beard and helm"""
     Rh, h = J['Rh'], J['head']
-    P = [ell(h, (3.6, 4.2, 4.6), skin, 0.5, R=Rh)]
-    P.append(ell(h + Rh @ V(0, 2.6, -2.6), (2.6, 2.2, 2.2), skin, 0.5, R=Rh))       # jaw
-    P.append(ell(h + Rh @ V(0, 4.2, -0.2), (0.8, 1.0, 1.4), skin, 0.5, R=Rh))       # nose
+    P = [ell(h + Rh @ V(0, -0.3, 0.6), (3.5, 4.1, 4.3), skin, 0.5, R=Rh)]          # cranium
+    P.append(ell(h + Rh @ V(0, 1.4, -1.6), (3.0, 2.8, 2.6), skin, 0.5, R=Rh))      # face mass
+    P.append(ell(h + Rh @ V(0, 2.0, -3.4), (2.0, 2.0, 1.3), skin, 0.5, R=Rh))      # chin and jaw
+    P.append(cap(h + Rh @ V(-2.6, 1.2, -2.4), h + Rh @ V(0, 2.9, -4.1), 0.9, skin, 0.5))
+    P.append(cap(h + Rh @ V(2.6, 1.2, -2.4), h + Rh @ V(0, 2.9, -4.1), 0.9, skin, 0.5))
+    P.append(cap(h + Rh @ V(-2.3, 3.4, 1.0), h + Rh @ V(2.3, 3.4, 1.0), 0.75, skin, 0.5))   # brow
+    P.append(cap(h + Rh @ V(0, 3.6, 0.6), h + Rh @ V(0, 4.4, -1.1), 0.55, skin, 0.5, r1=0.75))  # nose
     for s in (-1, 1):
-        P.append(sphere(h + Rh @ V(s * 1.5, 3.6, 0.8), 0.6, 'shadow', 0.5, smooth=0))
-    if hair:
-        P.append(ell(h + Rh @ V(0, -0.8, 1.2), (4.0, 4.4, 4.2), hair, 0.5, R=Rh))
+        P.append(sphere(h + Rh @ V(s * 1.25, 3.0, 0.15), 0.72, 'shadow', 0.5, smooth=0.25))   # socket
+        P.append(sphere(h + Rh @ V(s * 1.25, 3.35, 0.15), 0.38, 'bone', 0.7, smooth=0))       # eye
+        P.append(sphere(h + Rh @ V(s * 1.25, 3.62, 0.15), 0.18, 'shadow', 0.5, smooth=0))     # iris
+        P.append(ell(h + Rh @ V(s * 2.2, 2.4, -0.6), (0.9, 1.1, 0.8), skin, 0.5, R=Rh))      # cheekbone
+        P.append(ell(h + Rh @ V(s * 3.4, 0.0, -0.3), (0.5, 1.0, 1.4), skin, 0.5, R=Rh))      # ear
+    P.append(ell(h + Rh @ V(0, 3.4, -2.3), (1.1, 0.45, 0.32), 'blood', 0.35, R=Rh, smooth=0.3))  # lips
+    if hair and not helm and not hood:
+        P.append(ell(h + Rh @ V(0, -0.7, 1.3), (3.75, 4.2, 3.9), hair, 0.5, R=Rh, smooth=0.4))
+        P.append(ell(h + Rh @ V(0, -2.6, -1.2), (3.3, 1.6, 3.0), hair, 0.5, R=Rh, smooth=0.6))
     if beard:
-        P.append(ell(h + Rh @ V(0, 2.8, -3.6), (3.0, 2.2, 3.0), beard, 0.5, R=Rh))
+        P.append(ell(h + Rh @ V(0, 2.3, -3.6), (2.6, 1.9, 2.4), beard, 0.5, R=Rh, smooth=0.5))
+        for s in (-1, 1):
+            P.append(ell(h + Rh @ V(s * 2.4, 1.6, -2.2), (0.8, 1.4, 1.8), beard, 0.5, R=Rh, smooth=0.5))
+        P.append(cap(h + Rh @ V(-1.4, 3.5, -1.8), h + Rh @ V(1.4, 3.5, -1.8), 0.45, beard, 0.5))  # moustache
     if helm:
-        P.append(ell(h + Rh @ V(0, -0.3, 1.8), (4.4, 4.9, 3.8), helm, 0.5, R=Rh, smooth=0))
-        P.append(box(h + Rh @ V(0, 4.6, 0.4), (0.5, 0.4, 2.0), helm, 0.5, R=Rh))
-        P.append(disc(h + Rh @ V(0, -0.2, 0.6), Rh @ V(0, 0, 1), 4.8, 0.5, 'leather', 0.45))
+        P.append(ell(h + Rh @ V(0, -0.4, 1.7), (4.1, 4.6, 3.6), helm, 0.5, R=Rh, smooth=0))
+        P.append(box(h + Rh @ V(0, 4.15, 0.6), (0.45, 0.35, 1.9), helm, 0.5, R=Rh))      # nasal
+        P.append(disc(h + Rh @ V(0, -0.2, 0.4), Rh @ V(0, 0, 1), 4.4, 0.45, 'leather', 0.45))
+        P.append(cone(h + Rh @ V(0, -0.6, 0.2), h + Rh @ V(0, -0.6, -4.5), 4.2, 4.9, 'mail', 0.5,
+                      round=0.3))                                                       # aventail
     return P
 
 
-def arms_legs(J, b, sleeve, legmat, bootmat, glove, skin, sleeve_r=1.0):
+def human_limbs(J, b, skin, sleeve=None, glove=None, pants=None, boots=None, sleeve_r=1.0,
+                bare_forearm=False, hands=('relaxed', 'relaxed')):
+    """arms and legs with muscle shape, real hands and boots"""
+    from .anatomy import human_hand
     P = []
-    for sd in 'lr':
-        P += limb(J[sd + 'sh'], J[sd + 'el'], b.limb * sleeve_r, b.limb * 0.85 * sleeve_r, sleeve, 0.5,
-                  bulge=1.15)
-        P += limb(J[sd + 'el'], J[sd + 'hand'], b.limb * 0.85 * sleeve_r, b.limb * 0.7 * sleeve_r, glove,
-                  0.5, bulge=1.1)
-        P += hand(J[sd + 'hand'], J[sd + 'el'], 1.7, glove if glove != sleeve else skin, 0.5, curl=0.9)
-        P += limb(J[sd + 'hipj'], J[sd + 'knee'], b.legr, b.legr * 0.8, legmat, 0.5, bulge=1.2)
-        P += limb(J[sd + 'knee'], J[sd + 'foot'], b.legr * 0.85, b.legr * 0.7, bootmat, 0.5, bulge=1.1)
-        P += foot(J[sd + 'foot'], 2.7, bootmat, 0.45)
+    for i, sd in enumerate('lr'):
+        sh, el, hd = J[sd + 'sh'], J[sd + 'el'], J[sd + 'hand']
+        sm = sleeve or skin
+        P.append(sphere(sh, b.limb * 1.25 * sleeve_r, sm, 0.5))                    # deltoid
+        P += limb(sh, el, b.limb * 1.05 * sleeve_r, b.limb * 0.8 * sleeve_r, sm, 0.5, bulge=1.25)
+        fm = skin if bare_forearm else sm
+        P += limb(el, hd, b.limb * 0.9 * (1 if bare_forearm else sleeve_r),
+                  b.limb * 0.58 * (1 if bare_forearm else sleeve_r), fm, 0.5, bulge=1.2, at=0.3)
+        d = unit(hd - el)
+        side = 1 if sd == 'r' else -1
+        across = unit(np.cross(d, V(0, 0, 1)) * -side + V(0, 1e-3, 0) + V(0, 0.4, 0))
+        across = unit(across - d * (across @ d))
+        n = np.cross(d, across) if sd == 'r' else np.cross(across, d)
+        P += human_hand(hd, d, across, n, 3.4, skin, 0.5, pose=hands[i], glove=glove, nails=None)
+        hp, kn, ft = J[sd + 'hipj'], J[sd + 'knee'], J[sd + 'foot']
+        pm, bm = pants or skin, boots or 'leather'
+        P += limb(hp, kn, b.legr * 1.12, b.legr * 0.78, pm, 0.5, bulge=1.25)
+        P.append(sphere(kn, b.legr * 0.78, pm, 0.5))
+        P += limb(kn, ft, b.legr * 0.8, b.legr * 0.52, pm, 0.5, bulge=1.3, at=0.25)  # calf
+        P.append(cone(ft + V(0, 0, 0.5), ft + V(0, 0, 7.5), b.legr * 0.72, b.legr * 0.8, bm, 0.45,
+                      round=0.3))                                                   # boot shaft
+        P += foot(ft, 2.6, bm, 0.45)
     return P
 
 
@@ -75,8 +108,8 @@ def finish(P, action, phase, seed):
 
 
 def warden(action, phase):
-    b = Body(hip=31, torso=23, shoulder=10.5, hipw=5, head=5, uarm=13, farm=12, thigh=16,
-             shin=15, limb=3.0, legr=3.4)
+    b = Body(hip=35, torso=23, shoulder=9.6, hipw=4.4, head=4.6, uarm=13.5, farm=11.5, thigh=17.5,
+             shin=16, limb=2.5, legr=3.1, neck=2.0)
     J = b.joints(_pose(action, phase, dict(lean=4, larm=-30, lelbow=70, larmout=25, rarm=-10,
                                              relbow=40, rarmout=12)))
     R = J['R']
@@ -88,8 +121,9 @@ def warden(action, phase):
     P.append(ell(J['neck'] + R @ V(0, -1, 0), (10.5, 6.5, 3.2), 'fur', 0.5, R=R))      # mantle
     for sd in 'lr':
         P.append(ell(J[sd + 'sh'] + V(0, 0, 1.0), (4.2, 4.4, 2.8), 'steel', 0.45, smooth=0))
-    P += head(J, 'flesh', beard='fur', helm='iron')
-    P += arms_legs(J, b, 'mail', 'leather', 'leather', 'leather', 'flesh')
+    P += head(J, 'skin', beard='hair', helm='iron')
+    P += human_limbs(J, b, 'skin', sleeve='mail', glove='glove', pants='leather', boots='leather',
+                     sleeve_r=1.25, hands=('grip', 'grip'))
     # bearded axe in the right hand
     d = unit(J['rhand'] - J['rel'])
     up = d if action == 'attack' else unit(V(0.1, 0.5, 1))
@@ -108,8 +142,8 @@ def warden(action, phase):
 
 
 def hexblade(action, phase):
-    b = Body(hip=31, torso=22, shoulder=9.5, hipw=4.5, head=5, uarm=13, farm=12, thigh=16,
-             shin=15, limb=2.6, legr=3.0)
+    b = Body(hip=35, torso=22.5, shoulder=8.8, hipw=4.0, head=4.6, uarm=13.5, farm=11.5, thigh=17.5,
+             shin=16, limb=2.2, legr=2.8, neck=2.0)
     base = dict(lean=8, larm=-60, lelbow=40, larmout=12, rarm=-40, relbow=50, rarmout=8)
     pose = _pose(action, phase, base)
     if action == 'attack':
@@ -124,13 +158,13 @@ def hexblade(action, phase):
     P.append(cone(J['neck'] + R @ V(0, -3.8, -1), J['hip'] + V(0, -6.5, -14), 7.5, 9.5, 'darkcloth',
                   0.5, seed=4, round=0.5))
     Rh, h = J['Rh'], J['head']
-    P += head(J, 'flesh')
-    P.append(ell(h + Rh @ V(0, -0.8, 0.8), (5.0, 5.4, 5.8), 'darkcloth', 0.5, R=Rh))
-    P.append(ell(h + Rh @ V(0, 3.6, -0.3), (3.0, 1.8, 3.6), 'shadow', 0.5, R=Rh, smooth=0))
-    P.append(ell(h + Rh @ V(0, 3.3, -2.6), (2.8, 1.8, 1.8), 'darkcloth', 0.45, R=Rh, smooth=0))  # mask
-    for s in (-1, 1):
-        P.append(sphere(h + Rh @ V(s * 1.3, 4.1, 0.6), 0.45, 'paleflesh', 0.6, smooth=0))
-    P += arms_legs(J, b, 'leather', 'darkcloth', 'leather', 'leather', 'flesh')
+    P += head(J, 'skin', hood=True)
+    # hood thrown up, open at the face; a scarf over mouth and nose
+    P.append(ell(h + Rh @ V(0, -1.0, 0.9), (4.6, 5.0, 5.2), 'darkcloth', 0.5, R=Rh, smooth=0.3))
+    P.append(cone(h + Rh @ V(0, -1.2, -2.5), J['neck'] + R @ V(0, -1.2, -2.5), 4.4, 6.5, 'darkcloth', 0.5))
+    P.append(ell(h + Rh @ V(0, 2.4, -2.6), (3.0, 1.7, 1.9), 'darkcloth', 0.45, R=Rh, smooth=0.3))
+    P += human_limbs(J, b, 'skin', sleeve='leather', glove='glove', pants='darkcloth', boots='leather',
+                     sleeve_r=1.15, hands=('grip', 'grip'))
     for sd in 'lr':      # knives in the boots
         P.append(cap(J[sd + 'foot'] + V(0, 0, 4), J[sd + 'foot'] + V(0, -0.5, 9), 0.6, 'iron', 0.5))
     # crossbow held in both hands
@@ -144,8 +178,8 @@ def hexblade(action, phase):
 
 
 def emberwright(action, phase):
-    b = Body(hip=32, torso=22, shoulder=9, hipw=4.5, head=5, uarm=13, farm=12, thigh=16,
-             shin=15, limb=2.6, legr=2.8)
+    b = Body(hip=35, torso=22.5, shoulder=8.6, hipw=4.0, head=4.6, uarm=13.5, farm=11.5, thigh=17.5,
+             shin=16, limb=2.2, legr=2.7, neck=2.0)
     base = dict(lean=3, larm=-10, lelbow=40, larmout=10, rarm=-20, relbow=60, rarmout=14, lleg=0,
                 rleg=0)
     pose = _pose(action, phase, base)
@@ -163,8 +197,9 @@ def emberwright(action, phase):
     P.append(disc(J['hip'] + R @ V(0, 0, 3), R @ V(0, 0, 1), 7.6, 1.2, 'darkcloth', 0.5))
     P.append(box(J['neck'] + R @ V(0, 5.5, -8), (1.0, 0.4, 7), 'gold', 0.5, R=R))
     P.append(cone(J['neck'] + R @ V(0, -2.5, 1), J['neck'] + R @ V(0, -4.5, -6), 5, 3, rb, 0.45))  # hood down
-    P += head(J, 'flesh', hair='ashcloth', beard='ashcloth')
-    P += arms_legs(J, b, rb, rb, 'leather', rb, 'flesh', sleeve_r=1.35)
+    P += head(J, 'skin', hair='greyhair', beard='greyhair')
+    P += human_limbs(J, b, 'skin', sleeve=rb, pants=rb, boots='leather', sleeve_r=1.45,
+                     hands=('relaxed' if action != 'attack' else 'open', 'grip'))
     # staff with a glowing star-stone
     d = unit(J['rhand'] - J['rel'])
     up = unit(V(0.05, 0.25, 1))
