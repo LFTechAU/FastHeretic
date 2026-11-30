@@ -154,7 +154,7 @@ def fullscreen(kind, seed=0):
     raise ValueError(kind)
 
 
-def text_on(img, text, x, y, size=18, ramp='gold', fontfile='DejaVuSerif-Bold.ttf', center=True):
+def text_on(img, text, x, y, size=18, ramp='gold', fontfile='DejaVuSerif-Bold.ttf', center=True, right=False):
     """draw a big heading straight into a palette image"""
     f = ImageFont.truetype(FONT_DIR + fontfile, size)
     box = f.getbbox(text)
@@ -167,6 +167,8 @@ def text_on(img, text, x, y, size=18, ramp='gold', fontfile='DejaVuSerif-Bold.tt
     g = _colour_glyph(a, ramp, 0.3, 0.98)
     if center:
         x -= g.shape[1] // 2
+    elif right:
+        x -= g.shape[1]
     hh, ww = g.shape
     sub = img[y:y + hh, x:x + ww]
     m = g[:sub.shape[0], :sub.shape[1]] >= 0

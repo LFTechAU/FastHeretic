@@ -56,6 +56,8 @@ void HM_BotInit(void)
 	hm_bot = true;
 }
 
+static mobj_t *lasttarget;
+
 static mobj_t *FindTarget(mobj_t *mo)
 {
 	thinker_t *th;
@@ -76,6 +78,12 @@ static mobj_t *FindTarget(mobj_t *mo)
 			best = m;
 		}
 	}
+	// stay on the monster already being fought unless it's gone or a new one is much closer
+	if (lasttarget && lasttarget != best && lasttarget->health > 0 && (lasttarget->flags & MF_SHOOTABLE)
+		&& P_CheckSight(mo, lasttarget)
+		&& P_AproxDistance(lasttarget->x - mo->x, lasttarget->y - mo->y) < bestd + 160*FRACUNIT)
+		best = lasttarget;
+	lasttarget = best;
 	return best;
 }
 
@@ -84,6 +92,15 @@ static int TurnTo(ticcmd_t *cmd, mobj_t *mo, angle_t want, int maxturn)
 {
 	int diff = (int)(want - mo->angle) >> 16;
 	int turn = diff;
+
+	// a dead zone, so the view doesn't twitch either side of the target
+	// (turns are whole multiples of 0x100, so small errors overshoot)
+	if (turn > -0x200 && turn < 0x200)
+		turn = 0;
+	else if (turn > 0)
+		turn = turn * 3 / 4 > 0x200 ? turn * 3 / 4 : 0x200;	// ease in
+	else
+		turn = turn * 3 / 4 < -0x200 ? turn * 3 / 4 : -0x200;
 
 	if (turn > maxturn) turn = maxturn;
 	if (turn < -maxturn) turn = -maxturn;
@@ -143,7 +160,7 @@ void HM_BotTiccmd(ticcmd_t *cmd)
 				cmd->forwardmove = 0x20;
 			else if (dist < 170)
 				cmd->forwardmove = -0x20;
-			cmd->sidemove = ((gametic / 45) & 1) ? 0x18 : -0x18;
+			cmd->sidemove = ((gametic / 105) & 1) ? 0x14 : -0x14;
 		}
 		return;
 	}

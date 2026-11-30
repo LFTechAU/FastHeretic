@@ -313,8 +313,11 @@ def ui(w):
             P('M_%sWALK%d' % (c, k + 1), img)
     # full-screen pictures
     w.add('TITLE', raw(startup.title320()))         # the loading-screen art, in the game palette
+    # the Info pages: mn_menu.c shows the three lumps straight after TITLE
+    for n, page in (('HELP1', 'help1'), ('HELP2', 'help2'), ('CREDIT', 'credit')):
+        w.add(n, raw(info_page(page)))
     w.add('MENUBG', raw(gfx.fullscreen('title')))
-    for n in ('INTERPIC', 'CREDIT', 'FINALE1', 'FINALE2', 'FINALE3'):
+    for n in ('INTERPIC', 'FINALE1', 'FINALE2', 'FINALE3'):
         w.add(n, raw(gfx.fullscreen('interpic' if n == 'INTERPIC' else 'credit', seed=len(n))))
     w.add('AUTOPAGE', raw(gfx.fullscreen('autopage')))
     w.add('TALLYTOP', patch(G.q(G.panel(20, 200, seed=9)), 0, 0))
@@ -323,6 +326,50 @@ def ui(w):
         w.add('WIN%dMSG' % i, b'THE DARKNESS BELOW THE ABBEY IS BROKEN.\n\nFOR NOW.\n')
     for i in range(2, 6):
         w.add('CLUS%dMSG' % i, b'THE PATH LEADS DEEPER\nUNDER THE HILL.\n')
+
+
+INFO_PAGES = {
+    'help1': ('HOW TO PLAY', [
+        ('ARROWS / MOUSE', 'move and turn'), ('CTRL / MOUSE 1', 'attack'),
+        ('SPACE', 'open doors, use'), ('ALT + ARROWS', 'step sideways'),
+        ('SHIFT', 'run'), ('1 - 4', 'choose a weapon'),
+        ('[ ]  ENTER', 'pick and use an item'), ('C', 'character, stat points'),
+        ('TAB', 'map'), ('F2 / F3', 'save / load'), ('~ KEY', 'console (cheats)'),
+    ]),
+    'help2': ('THE HEROES', [
+        ('WARDEN', 'axe, shield: Garrow, Elswyth'),
+        ('HEXBLADE', 'knives, crossbow: Rook, Wren'),
+        ('EMBERWRIGHT', 'fire, frost: Morwen, Ysolde'),
+        ('', ''),
+        ('EXPERIENCE', 'kills raise your level'),
+        ('STAT POINTS', 'five each level, on C'),
+        ('RELICS', 'magic, rare and unique finds'),
+        ('LITTLE FORT', 'your home: safe, no monsters'),
+    ]),
+    'credit': ('LYTELFORT', [
+        ('', 'the little fort on the moor'), ('', ''),
+        ('GAME', 'LFTech'), ('ENGINE', 'FastHexen (GPL), LFTech'),
+        ('ART AND SOUND', 'all made for this game'),
+        ('FM INSTRUMENTS', 'Freedoom GENMIDI (BSD)'), ('', ''),
+        ('', 'a development test build'),
+    ]),
+}
+
+
+def info_page(page):
+    img = gfx.fullscreen('credit', seed=len(page) * 3)
+    img = (img * 0 + img).astype(np.int32)
+    title, rows = INFO_PAGES[page]
+    gfx.text_on(img, title, 160, 12, 22, 'gold')
+    y = 44
+    for k, v in rows:
+        if k:
+            gfx.text_on(img, k, 118, y, 10, 'gold', center=False, right=True)
+        if v:
+            gfx.text_on(img, v, 126 if k else 160, y, 10, 'bone', fontfile='DejaVuSerif.ttf', center=not k)
+        y += 12 if len(rows) > 9 else 15
+    gfx.text_on(img, 'ENTER: next page    ESC: back', 160, 186, 8, 'cstone', fontfile='DejaVuSans.ttf')
+    return img
 
 
 def build(out, preview=None):
