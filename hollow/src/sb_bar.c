@@ -81,6 +81,7 @@ static void DrawKeyBar(void);
 static void DrawWeaponPieces(void);
 static void DrawFullScreenStuff(void);
 static void DrawAnimatedIcons(void);
+static void HM_DrawBar(boolean force);
 static boolean HandleCheats(byte key);
 static boolean CheatAddKey(Cheat_t *cheat, byte key, boolean *eat);
 static void CheatGodFunc(player_t *player, Cheat_t *cheat);
@@ -1740,10 +1741,19 @@ void SB_Drawer(void)
 	}
 	else
 	{
-		if(SB_state == -1)
+		if(!inventory && !automapactive)
+		{ // Hollow: life and mana orbs, experience bar
+			HM_DrawBar(SB_state != 2);
+			SB_state = 2;
+			SB_PaletteFlash(false);
+			DrawAnimatedIcons();
+			return;
+		}
+		if(SB_state == -1 || SB_state == 2)
 		{
 			V_DrawPatch(0, 134, PatchH2BAR);
 			oldhealth = -1;
+			SB_state = -1;
 		}
 		DrawCommonBar();
 		if(!inventory)
@@ -3023,3 +3033,132 @@ static void CheatTrackFunc2(player_t *player, Cheat_t *cheat)
 #endif
 }
 #endif // APPVER_HEXENREV >= AV_HR_HEX10A
+
+//==========================================================================
+//
+// HM_DrawBar : Hollow's status bar
+//
+// A 320x39 panel (HMBAR) at the bottom with a life orb on the left and a
+// mana orb on the right whose tops rise into the view, an experience bar
+// along the top edge, level, armour, the ready artifact and numbers.
+// The orbs are pre-drawn at 25 fill levels (HMLF00-24, HMMF00-24).
+// The bar is only redrawn when something on it changes; the orb tops,
+// which sit over the 3D view, are drawn every frame.
+//
+//==========================================================================
+
+#define HMBAR_Y		161
+#define ORB_Y		149		// top of the 48x51 orb patches
+#define LORB_X		2
+#define RORB_X		270
+#define XPBAR_X0	56
+#define XPBAR_X1	264
+
+extern void MN_DrTextA(char *text, int x, int y);
+extern void MN_DrTextAYellow(char *text, int x, int y);
+extern int MN_TextAWidth(char *text);
+
+static int HM_Fill(int val, int max)
+{
+	int f;
+
+	if(max <= 0 || val <= 0)
+		return 0;
+	f = (val*24 + max - 1)/max;
+	return f > 24 ? 24 : f;
+}
+
+static int HM_LifeOrb = -1, HM_ManaOrb = -1;
+
+void SB_DrawOverlay(void)
+{
+	if(SB_state != 2 || HM_LifeOrb < 0 || viewheight == RENDERHEIGHT
+		|| automapactive || inventory)
+	{
+		return;
+	}
+	V_DrawPatch(LORB_X, ORB_Y, W_CacheLumpNum(HM_LifeOrb, PU_CACHE));
+	V_DrawPatch(RORB_X, ORB_Y, W_CacheLumpNum(HM_ManaOrb, PU_CACHE));
+}
+
+static void HM_DrawBar(boolean force)
+{
+	static int last[10];
+	int now[10];
+	char buf[24], name[9];
+	int i, life, maxlife, mana, maxmana, lf, mf, xp0, xp1, xpw, armor;
+	rpg_t *r = &CPlayer->rpg;
+
+	life = CPlayer->mo->health > 0 ? CPlayer->mo->health : 0;
+	maxlife = RPG_MaxHealth(CPlayer);
+	mana = CPlayer->mana[0] > CPlayer->mana[1] ? CPlayer->mana[0] : CPlayer->mana[1];
+	maxmana = RPG_MaxMana(CPlayer);
+	lf = HM_Fill(life, maxlife);
+	mf = HM_Fill(mana, maxmana);
+
+	// the orbs reach above the bar into the view: draw them every frame
+	// (Mode Y direct frames draw them again as an overlay: SB_DrawOverlay)
+	sprintf(name, "HMLF%02d", lf);
+	HM_LifeOrb = W_GetNumForName(name);
+	V_DrawPatch(LORB_X, ORB_Y, W_CacheLumpNum(HM_LifeOrb, PU_CACHE));
+	sprintf(name, "HMMF%02d", mf);
+	HM_ManaOrb = W_GetNumForName(name);
+	V_DrawPatch(RORB_X, ORB_Y, W_CacheLumpNum(HM_ManaOrb, PU_CACHE));
+
+	xp0 = RPG_XPForLevel(r->level);
+	xp1 = RPG_XPForLevel(r->level+1);
+	xpw = xp1 > xp0 ? (r->xp - xp0)*(XPBAR_X1-XPBAR_X0)/(xp1-xp0) : 0;
+	if(xpw < 0) xpw = 0;
+	if(xpw > XPBAR_X1-XPBAR_X0) xpw = XPBAR_X1-XPBAR_X0;
+	armor = AutoArmorSave[CPlayer->class]
+		+CPlayer->armorpoints[ARMOR_ARMOR]+CPlayer->armorpoints[ARMOR_SHIELD]
+		+CPlayer->armorpoints[ARMOR_HELMET]+CPlayer->armorpoints[ARMOR_AMULET];
+	now[0] = life; now[1] = maxlife; now[2] = mana; now[3] = maxmana;
+	now[4] = xpw; now[5] = r->level; now[6] = armor>>FRACBITS;
+	now[7] = CPlayer->readyArtifact; now[8] = CPlayer->inventory[inv_ptr].count;
+	now[9] = ArtifactFlash;
+	if(!force && !memcmp(now, last, sizeof(now)))
+	{
+		return;
+	}
+	memcpy(last, now, sizeof(now));
+
+	V_DrawPatch(0, HMBAR_Y, W_CacheLumpName("HMBAR", PU_CACHE));
+	// experience
+	for(i = 0; i < xpw; i += 4)
+	{
+		V_DrawPatch(XPBAR_X0+i, HMBAR_Y+3, W_CacheLumpName(
+			i+4 <= xpw ? "HMXP4" : "HMXP1", PU_CACHE));
+		if(i+4 > xpw)
+		{
+			int k;
+			for(k = i+1; k < xpw; k++)
+				V_DrawPatch(XPBAR_X0+k, HMBAR_Y+3, W_CacheLumpName("HMXP1", PU_CACHE));
+		}
+	}
+	sprintf(buf, "LEVEL %d", r->level);
+	MN_DrTextAYellow(buf, 58, HMBAR_Y+9);
+	sprintf(buf, "ARMOR %d", armor>>FRACBITS);
+	MN_DrTextA(buf, 262-MN_TextAWidth(buf), HMBAR_Y+9);
+	sprintf(buf, "%d/%d", life, maxlife);
+	MN_DrTextA(buf, 58, HMBAR_Y+26);
+	sprintf(buf, "%d/%d", mana, maxmana);
+	MN_DrTextA(buf, 262-MN_TextAWidth(buf), HMBAR_Y+26);
+	// ready artifact in the middle
+	if(ArtifactFlash)
+	{
+		V_DrawPatch(148, HMBAR_Y+5, W_CacheLumpNum(W_GetNumForName("useartia")
+			+ ArtifactFlash - 1, PU_CACHE));
+		ArtifactFlash--;
+	}
+	else if(CPlayer->readyArtifact > 0)
+	{
+		V_DrawPatch(146, HMBAR_Y+4,
+			W_CacheLumpName(patcharti[CPlayer->readyArtifact], PU_CACHE));
+		if(CPlayer->inventory[inv_ptr].count > 1)
+		{
+			DrSmallNumber(CPlayer->inventory[inv_ptr].count, 164, HMBAR_Y+27);
+		}
+	}
+	UpdateState |= I_STATBAR;
+}

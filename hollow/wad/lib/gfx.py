@@ -172,3 +172,53 @@ def text_on(img, text, x, y, size=18, ramp='gold', fontfile='DejaVuSerif-Bold.tt
     m = g[:sub.shape[0], :sub.shape[1]] >= 0
     sub[m] = g[:sub.shape[0], :sub.shape[1]][m]
     return img
+
+
+def hud_orb(level, ramp, levels=24, W=48, H=51):
+    """D2-style glass orb in a carved stone cradle; level 0..levels filled"""
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float64)
+    cx, cy, R = W / 2 - 0.5, 26.0, 21.5
+    d = np.hypot(xx - cx, yy - cy) / R
+    top = cy + R - (level / levels) * 2 * R          # liquid surface row
+    wave = np.sin(xx / 3.0) * 0.6
+    liquid = (d < 1) & (yy >= top + wave)
+    # glass: dark, slightly tinted
+    glass = tex.ramp_rgb('cstone', 0.04 + (1 - d) * 0.06)
+    shade = 0.28 + (1 - d) * 0.45 - (yy - cy) / R * 0.12 + (cx - xx) / R * 0.08
+    liq = tex.ramp_rgb(ramp, shade)
+    # swirl texture in the liquid
+    sw = tex.noise(H, W, (4, 4), seed=7 if ramp == 'blood' else 8, octaves=3)
+    liq = liq * (0.85 + sw[..., None] * 0.3)
+    img = np.where(liquid[..., None], liq, glass)
+    # surface highlight line
+    surf = (np.abs(yy - (top + wave)) < 0.8) & (d < 0.97) & (level > 0) & (level < levels)
+    img = np.where(surf[..., None], tex.ramp_rgb(ramp, 0.85), img)
+    # glass shine
+    hl = np.hypot((xx - cx + 8) / 6, (yy - cy + 10) / 4) < 1
+    img = np.where(hl[..., None], img * 0.45 + 255 * 0.55, img)
+    # gold rim and stone cradle
+    rim = (d >= 0.95) & (d < 1.08)
+    img = np.where(rim[..., None], tex.ramp_rgb('gold', 0.35 + (cy - yy) / R * 0.25), img)
+    outer = d >= 1.08
+    cradle = outer & (yy > cy - 4)
+    stone = tex.ramp_rgb('cstone', 0.18 + tex.noise(H, W, (6, 6), seed=31) * 0.1 - (yy - cy) / R * 0.05)
+    img = np.where(cradle[..., None], stone, img)
+    a = pal.quantize(img, 3).astype(np.int32)
+    a[outer & ~cradle] = -1
+    return a
+
+
+def hud_bar(W=320, H=39):
+    """the bar the orbs sit in: dark carved stone, gold trim, recesses"""
+    img = tex.blocks(H, W, 2, 10, 'cstone', seed=40, jitter=0.06) * 0.55
+    img[0, :] = tex.ramp_rgb('gold', 0.8)
+    img[1, :] = tex.ramp_rgb('gold', 0.45)
+    # experience groove
+    img[2:6, 54:266] = tex.ramp_rgb('cstone', 0.03)
+    img[6, 54:266] = tex.ramp_rgb('gold', 0.3)
+    # artifact recess
+    img[4:35, 144:176] = box(31, 32, 'cstone', 0.06)
+    # rails beside the orbs
+    for x in (52, 267):
+        img[2:, x:x + 2] = tex.ramp_rgb('gold', 0.35)
+    return q(img, 3)

@@ -696,6 +696,8 @@ void P_SetupLevel(int episode, int map, int playermask, skill_t skill)
 	int lumpnum;
 	mobj_t *mobj;
 
+	RPG_ResetMana();	// Hollow: one mana pool
+
 #if (APPVER_HEXENREV < AV_HR_HEX11A)
 	totalkills = totalitems = totalsecret = 0;
 #endif

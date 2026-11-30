@@ -453,7 +453,57 @@ void RPG_Drawer(void)
 	}
 }
 
+//==========================================================================
+// one mana pool: the engine keeps two kinds of mana (weapons use one or
+// the other); Hollow joins them. Each tic the changes to either kind are
+// added together and both are set to the result.
+//==========================================================================
+
+static int ManaPool[MAXPLAYERS];	// -1 = take it from the player
+
+static void SyncMana(int pn)
+{
+	player_t *p = &players[pn];
+	int pool, max;
+
+	if (!p->mo)
+		return;
+	if (ManaPool[pn] < 0)
+		ManaPool[pn] = p->mana[0] > p->mana[1] ? p->mana[0] : p->mana[1];
+	pool = ManaPool[pn] + (p->mana[0] - ManaPool[pn]) + (p->mana[1] - ManaPool[pn]);
+	max = RPG_MaxMana(p);
+	if (pool < 0) pool = 0;
+	if (pool > max) pool = max;
+	p->mana[0] = p->mana[1] = ManaPool[pn] = pool;
+}
+
+void RPG_ResetMana(void)
+{
+	int i;
+
+	for (i = 0; i < MAXPLAYERS; i++)
+		ManaPool[i] = -1;
+}
+
+static void DevTicker(void);
+
 void RPG_Ticker(void)
+{
+	int i;
+	static boolean init;
+
+	if (!init)
+	{
+		RPG_ResetMana();
+		init = true;
+	}
+	for (i = 0; i < MAXPLAYERS; i++)
+		if (playeringame[i])
+			SyncMana(i);
+	DevTicker();
+}
+
+static void DevTicker(void)
 {
 #ifdef HOLLOW_DEVLUMPS
 	// test hooks: -hmkill tic kills every monster as the player at that

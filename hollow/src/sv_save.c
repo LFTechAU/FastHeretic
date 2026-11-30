@@ -407,6 +407,8 @@ void SV_LoadGame(int slot)
 	player_t playerBackup[MAXPLAYERS];
 	mobj_t *mobj;
 
+	RPG_ResetMana();	// Hollow: one mana pool
+
 	// Copy all needed save files to the base slot
 	if(slot != BASE_SLOT)
 	{
@@ -537,6 +539,8 @@ void SV_MapTeleport(int map, int position)
 	int oldPieces;
 	int bestWeapon;
 #endif
+
+	RPG_ResetMana();	// Hollow: one mana pool
 
 	if(!deathmatch)
 	{

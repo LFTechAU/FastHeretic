@@ -196,6 +196,13 @@ def ui(w):
     adv = np.full((14, 90), -1, np.int32)
     G.text_on(adv, 'LFTECH', 45, 0, 11, 'gold')
     P('ADVISOR', adv)
+    # status bar: orbs, panel, experience bar pieces (sb_bar.c HM_DrawBar)
+    for lv in range(25):
+        P('HMLF%02d' % lv, G.hud_orb(lv, 'blood'))
+        P('HMMF%02d' % lv, G.hud_orb(lv, 'blue'))
+    P('HMBAR', G.hud_bar())
+    P('HMXP4', G.q(tex.ramp_rgb('gold', np.array([[0.85] * 4, [0.55] * 4]))))
+    P('HMXP1', G.q(tex.ramp_rgb('gold', np.array([[0.85], [0.55]]))))
     # character screen panel (rpg.c draws it at 56,16)
     chp = G.panel(100, 208, seed=12, light=0.2)
     chp[:, :2] = tex.ramp_rgb('gold', 0.5)

@@ -57,6 +57,7 @@ void S_InitScript(void);
 // PUBLIC FUNCTION PROTOTYPES ----------------------------------------------
 
 void H2_ProcessEvents(void);
+void SB_DrawOverlay(void);
 void H2_DoAdvanceDemo(void);
 void H2_AdvanceDemo(void);
 void H2_StartTitle(void);
@@ -942,6 +943,7 @@ static void DrawAndBlit(void)
 				FHY_OverlayOff();
 				FHY_Composite();
 				FHY_OverlayOn();
+				SB_DrawOverlay();	// Hollow: orb tops over the view
 				FH_DrawFPS();
 				CT_Drawer();
 				break;

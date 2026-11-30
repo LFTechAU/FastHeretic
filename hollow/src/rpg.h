@@ -56,6 +56,7 @@ int RPG_TouchItem(struct player_s *p, struct mobj_s *item);	// true if taken
 int RPG_Responder(int evtype, int key);	// evtype: ev_keydown etc.
 void RPG_Drawer(void);
 void RPG_Ticker(void);
+void RPG_ResetMana(void);		// after loading a game or map
 extern int rpg_charscreen;
 
 #endif
