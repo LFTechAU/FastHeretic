@@ -216,8 +216,10 @@ def hud_bar(W=320, H=39):
     # experience groove
     img[2:6, 54:266] = tex.ramp_rgb('cstone', 0.03)
     img[6, 54:266] = tex.ramp_rgb('gold', 0.3)
-    # artifact recess
-    img[4:35, 144:176] = box(31, 32, 'cstone', 0.06)
+    # portrait recess in the middle with a gold frame, artifact recess beside it
+    img[7:38, 143:177] = tex.ramp_rgb('gold', 0.5)
+    img[8:37, 144:176] = tex.ramp_rgb('cstone', 0.03)
+    img[8:36, 112:140] = box(28, 28, 'cstone', 0.06)
     # rails beside the orbs
     for x in (52, 267):
         img[2:, x:x + 2] = tex.ramp_rgb('gold', 0.35)

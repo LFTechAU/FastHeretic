@@ -30,10 +30,21 @@ def _pose(action, phase, base):
     return pose
 
 
+# expression for the status-bar portraits (lib/portraits.py); empty = normal.
+#   yaw: head turn in degrees (+ = to the model's left)   eyes: open|shut|glow
+#   mouth: rest|open|grin   blood: 0..n smears   pale: True
+FACE = {}
+
+
 def head(J, skin='skin', hair=None, beard=None, helm=None, hood=False):
     """a human head: skull, brow, eye sockets with eyes, nose, cheekbones,
     lips, jaw and chin, ears, neck; optional hair, beard and helm"""
     Rh, h = J['Rh'], J['head']
+    if FACE.get('yaw'):
+        Rh = rot_z(FACE['yaw']) @ Rh
+    if FACE.get('pale') and skin == 'skin':
+        skin = 'paleflesh'
+    FACE['_h'], FACE['_Rh'] = h, Rh
     P = [ell(h + Rh @ V(0, -0.3, 0.6), (3.5, 4.1, 4.3), skin, 0.5, R=Rh)]          # cranium
     P.append(ell(h + Rh @ V(0, 1.4, -1.6), (3.0, 2.8, 2.6), skin, 0.5, R=Rh))      # face mass
     P.append(ell(h + Rh @ V(0, 2.0, -3.4), (2.0, 2.0, 1.3), skin, 0.5, R=Rh))      # chin and jaw
@@ -41,15 +52,39 @@ def head(J, skin='skin', hair=None, beard=None, helm=None, hood=False):
     P.append(cap(h + Rh @ V(2.6, 1.2, -2.4), h + Rh @ V(0, 2.9, -4.1), 0.9, skin, 0.5))
     P.append(cap(h + Rh @ V(-2.3, 3.4, 1.0), h + Rh @ V(2.3, 3.4, 1.0), 0.75, skin, 0.5))   # brow
     P.append(cap(h + Rh @ V(0, 3.6, 0.6), h + Rh @ V(0, 4.4, -1.1), 0.55, skin, 0.5, r1=0.75))  # nose
+    eyes = FACE.get('eyes', 'open')
     for s in (-1, 1):
         P.append(sphere(h + Rh @ V(s * 1.25, 3.0, 0.15), 0.72, 'shadow', 0.5, smooth=0.25))   # socket
-        P.append(sphere(h + Rh @ V(s * 1.25, 3.35, 0.15), 0.38, 'bone', 0.7, smooth=0))       # eye
-        P.append(sphere(h + Rh @ V(s * 1.25, 3.62, 0.15), 0.18, 'shadow', 0.5, smooth=0))     # iris
+        if eyes == 'shut':      # screwed shut: lids and a crease
+            P.append(ell(h + Rh @ V(s * 1.25, 3.3, 0.2), (0.75, 0.45, 0.4), skin, 0.45, R=Rh, smooth=0.2))
+            P.append(cap(h + Rh @ V(s * 0.6, 3.75, 0.35), h + Rh @ V(s * 1.9, 3.6, 0.05), 0.12, 'shadow', 0.5))
+        else:
+            P.append(sphere(h + Rh @ V(s * 1.25, 3.35, 0.15), 0.38, 'bone', 0.7, smooth=0))       # eye
+            if eyes == 'glow':
+                P.append(sphere(h + Rh @ V(s * 1.25, 3.62, 0.15), 0.26, 'eyeglow', 0.6, glow=1.0, smooth=0))
+            else:
+                P.append(sphere(h + Rh @ V(s * 1.25, 3.62, 0.15), 0.18, 'shadow', 0.5, smooth=0))     # iris
         P.append(ell(h + Rh @ V(s * 2.2, 2.4, -0.6), (0.9, 1.1, 0.8), skin, 0.5, R=Rh))      # cheekbone
         P.append(ell(h + Rh @ V(s * 3.4, 0.0, -0.3), (0.5, 1.0, 1.4), skin, 0.5, R=Rh))      # ear
-    P.append(ell(h + Rh @ V(0, 3.4, -2.3), (1.1, 0.45, 0.32), 'blood', 0.35, R=Rh, smooth=0.3))  # lips
+    mouth = FACE.get('mouth', 'rest')
+    if mouth == 'open':       # a shout or a gasp of pain
+        P.append(ell(h + Rh @ V(0, 3.35, -2.45), (1.0, 0.5, 0.75), 'shadow', 0.3, R=Rh, smooth=0.1))
+        P.append(ell(h + Rh @ V(0, 3.4, -1.85), (1.1, 0.4, 0.22), 'blood', 0.35, R=Rh, smooth=0.2))
+        P.append(ell(h + Rh @ V(0, 3.4, -3.05), (1.0, 0.4, 0.22), 'blood', 0.35, R=Rh, smooth=0.2))
+    elif mouth == 'grin':     # a wide grin showing teeth
+        P.append(ell(h + Rh @ V(0, 3.45, -2.25), (1.45, 0.4, 0.3), 'tooth', 0.7, R=Rh, smooth=0.1))
+        for s in (-1, 1):
+            P.append(cap(h + Rh @ V(s * 0.2, 3.5, -2.55), h + Rh @ V(s * 1.6, 3.2, -1.9), 0.2, 'blood', 0.35))
+            P.append(sphere(h + Rh @ V(s * 1.7, 3.0, -1.6), 0.45, skin, 0.5, smooth=0.3))   # cheeks up
+    else:
+        P.append(ell(h + Rh @ V(0, 3.4, -2.3), (1.1, 0.45, 0.32), 'blood', 0.35, R=Rh, smooth=0.3))  # lips
+    for i in range(FACE.get('blood', 0)):       # cuts and smears, worse as life runs out
+        sx, sz = [(-1.8, 1.5), (1.2, -0.8), (-0.6, -2.9), (2.0, 1.8), (0.3, 2.4), (-2.3, -1.2),
+                  (1.0, 0.6), (-1.2, 0.3)][i % 8]
+        P.append(ell(h + Rh @ V(sx, 3.2 - abs(sx) * 0.35, sz), (0.5 + i * 0.05, 0.25, 0.8),
+                     'blood', 0.3, R=Rh, smooth=0.2))
     if hair and not helm and not hood:
-        P.append(ell(h + Rh @ V(0, -0.7, 1.3), (3.75, 4.2, 3.9), hair, 0.5, R=Rh, smooth=0.4))
+        P.append(ell(h + Rh @ V(0, -1.4, 1.6), (3.75, 3.9, 3.6), hair, 0.5, R=Rh, smooth=0.4))
         P.append(ell(h + Rh @ V(0, -2.6, -1.2), (3.3, 1.6, 3.0), hair, 0.5, R=Rh, smooth=0.6))
     if beard:
         P.append(ell(h + Rh @ V(0, 2.3, -3.6), (2.6, 1.9, 2.4), beard, 0.5, R=Rh, smooth=0.5))
@@ -57,10 +92,10 @@ def head(J, skin='skin', hair=None, beard=None, helm=None, hood=False):
             P.append(ell(h + Rh @ V(s * 2.4, 1.6, -2.2), (0.8, 1.4, 1.8), beard, 0.5, R=Rh, smooth=0.5))
         P.append(cap(h + Rh @ V(-1.4, 3.5, -1.8), h + Rh @ V(1.4, 3.5, -1.8), 0.45, beard, 0.5))  # moustache
     if helm:
-        P.append(ell(h + Rh @ V(0, -0.4, 1.7), (4.1, 4.6, 3.6), helm, 0.5, R=Rh, smooth=0))
+        P.append(ell(h + Rh @ V(0, -1.0, 2.2), (4.1, 4.3, 3.4), helm, 0.5, R=Rh, smooth=0))
         P.append(box(h + Rh @ V(0, 4.15, 0.6), (0.45, 0.35, 1.9), helm, 0.5, R=Rh))      # nasal
         P.append(disc(h + Rh @ V(0, -0.2, 0.4), Rh @ V(0, 0, 1), 4.4, 0.45, 'leather', 0.45))
-        P.append(cone(h + Rh @ V(0, -0.6, 0.2), h + Rh @ V(0, -0.6, -4.5), 4.2, 4.9, 'mail', 0.5,
+        P.append(cone(h + Rh @ V(0, -2.2, 0.2), h + Rh @ V(0, -2.2, -4.5), 3.4, 4.2, 'mail', 0.5,
                       round=0.3))                                                       # aventail
     return P
 
@@ -160,7 +195,7 @@ def hexblade(action, phase):
     Rh, h = J['Rh'], J['head']
     P += head(J, 'skin', hood=True)
     # hood thrown up, open at the face; a scarf over mouth and nose
-    P.append(ell(h + Rh @ V(0, -1.0, 0.9), (4.6, 5.0, 5.2), 'darkcloth', 0.5, R=Rh, smooth=0.3))
+    P.append(ell(h + Rh @ V(0, -2.0, 0.9), (4.7, 4.6, 5.2), 'darkcloth', 0.5, R=Rh, smooth=0.3))
     P.append(cone(h + Rh @ V(0, -1.2, -2.5), J['neck'] + R @ V(0, -1.2, -2.5), 4.4, 6.5, 'darkcloth', 0.5))
     P.append(ell(h + Rh @ V(0, 2.4, -2.6), (3.0, 1.7, 1.9), 'darkcloth', 0.45, R=Rh, smooth=0.3))
     P += human_limbs(J, b, 'skin', sleeve='leather', glove='glove', pants='darkcloth', boots='leather',

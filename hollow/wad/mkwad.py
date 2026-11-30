@@ -9,7 +9,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from lib import pal, tex, spr, gfx, sfx, mus, items, pickups, startup, monsters, fpweapons, characters, info as infomod   # noqa: E402
+from lib import pal, tex, spr, gfx, sfx, mus, items, pickups, startup, portraits, monsters, fpweapons, characters, info as infomod   # noqa: E402
 from lib.wad import Wad, patch, flat, raw                      # noqa: E402
 
 # ------------------------------------------------------------------ textures
@@ -236,6 +236,8 @@ def ui(w):
         P('HMLF%02d' % lv, G.hud_orb(lv, 'blood'))
         P('HMMF%02d' % lv, G.hud_orb(lv, 'blue'))
     P('HMBAR', G.hud_bar())
+    for n, d in portraits.build():      # the status-bar portraits (lib/portraits.py)
+        w.add(n, d)
     P('HMXP4', G.q(tex.ramp_rgb('gold', np.array([[0.85] * 4, [0.55] * 4]))))
     P('HMXP1', G.q(tex.ramp_rgb('gold', np.array([[0.85], [0.55]]))))
     # character screen panel (rpg.c draws it at 56,16)

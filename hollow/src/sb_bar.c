@@ -1355,10 +1355,14 @@ void SB_SetClassData(void)
 //
 //==========================================================================
 
+static void HM_FaceTicker(void);
+
 void SB_Ticker(void)
 {
 	int delta;
 	int curHealth;
+
+	HM_FaceTicker();	// Lytelfort: the portrait in the middle of the bar
 
 	curHealth = players[consoleplayer].mo->health;
 	if(curHealth < 0)
@@ -3070,6 +3074,89 @@ static int HM_Fill(int val, int max)
 
 static int HM_LifeOrb = -1, HM_ManaOrb = -1;
 
+//==========================================================================
+//
+// The portrait (Lytelfort): the player's face in the middle of the bar,
+// like the old status-bar faces. It glances about, winces when hurt, grins
+// at a level-up or a new weapon, gets bloodier as life runs out, and has
+// glowing eyes in god mode. Lumps HF<class><stage><expr> (lib/portraits.py).
+// Random glances use M_Random, so demos stay in sync.
+//
+//==========================================================================
+
+static int hm_face = -1;		// lump number now shown
+static int hm_faceexpr, hm_facetics, hm_facepri;
+static int hm_facelevel = -1, hm_faceweapons = -1, hm_facehealth = -1;
+
+static void HM_FaceTicker(void)
+{
+	player_t *p = &players[consoleplayer];
+	int life, maxlife, stage, i, w;
+	char name[9];
+	char cls;
+
+	if(!p->mo)
+	{
+		return;
+	}
+	cls = p->class == PCLASS_FIGHTER ? 'W' : p->class == PCLASS_CLERIC ? 'H' : 'E';
+	life = p->mo->health;
+	maxlife = RPG_MaxHealth(p);
+	w = 0;
+	for(i = 0; i < NUMWEAPONS; i++)
+	{
+		w |= p->weaponowned[i] << i;
+	}
+	if(hm_facelevel < 0 || p->playerstate == PST_REBORN)
+	{	// a new game or a new level: no reaction to what we start with
+		hm_facelevel = p->rpg.level;
+		hm_faceweapons = w;
+		hm_facehealth = life;
+	}
+	if(hm_facetics > 0)
+	{
+		hm_facetics--;
+	}
+	else
+	{
+		hm_facepri = 0;
+	}
+	if(p->rpg.level > hm_facelevel || (w & ~hm_faceweapons))
+	{	// a level-up or a new weapon: a big grin
+		hm_faceexpr = 4; hm_facetics = 70; hm_facepri = 8;
+	}
+	else if(life < hm_facehealth && hm_facepri < 7)
+	{	// hurt
+		hm_faceexpr = 3; hm_facetics = 20; hm_facepri = 6;
+	}
+	else if(hm_facepri == 0 && hm_facetics == 0)
+	{	// look about now and then, mostly straight ahead
+		i = M_Random();
+		hm_faceexpr = i < 160 ? 0 : i < 208 ? 1 : 2;
+		hm_facetics = 35 + (M_Random() & 31);
+	}
+	hm_facelevel = p->rpg.level;
+	hm_faceweapons = w;
+	hm_facehealth = life;
+
+	if(life <= 0)
+	{
+		sprintf(name, "HF%cD", cls);
+	}
+	else if((p->cheats & CF_GODMODE) || p->powers[pw_invulnerability])
+	{
+		sprintf(name, "HF%cG", cls);
+	}
+	else
+	{
+		stage = maxlife > 0 ? 4 - life*5/(maxlife+1) : 0;
+		if(stage < 0) stage = 0;
+		if(stage > 4) stage = 4;
+		sprintf(name, "HF%c%d%d", cls, stage, hm_faceexpr);
+	}
+	hm_face = W_CheckNumForName(name);
+}
+
 void SB_DrawOverlay(void)
 {
 	if(SB_state != 2 || HM_LifeOrb < 0 || viewheight == RENDERHEIGHT
@@ -3083,8 +3170,8 @@ void SB_DrawOverlay(void)
 
 static void HM_DrawBar(boolean force)
 {
-	static int last[10];
-	int now[10];
+	static int last[11];
+	int now[11];
 	char buf[24], name[9];
 	int i, life, maxlife, mana, maxmana, lf, mf, xp0, xp1, xpw, armor;
 	rpg_t *r = &CPlayer->rpg;
@@ -3117,6 +3204,7 @@ static void HM_DrawBar(boolean force)
 	now[4] = xpw; now[5] = r->level; now[6] = armor>>FRACBITS;
 	now[7] = CPlayer->readyArtifact; now[8] = CPlayer->inventory[inv_ptr].count;
 	now[9] = ArtifactFlash;
+	now[10] = hm_face;
 	if(!force && !memcmp(now, last, sizeof(now)))
 	{
 		return;
@@ -3144,20 +3232,24 @@ static void HM_DrawBar(boolean force)
 	MN_DrTextA(buf, 58, HMBAR_Y+26);
 	sprintf(buf, "%d/%d", mana, maxmana);
 	MN_DrTextA(buf, 262-MN_TextAWidth(buf), HMBAR_Y+26);
-	// ready artifact in the middle
+	// the portrait in the middle, the ready artifact beside it
+	if(hm_face >= 0)
+	{
+		V_DrawPatch(145, HMBAR_Y+8, W_CacheLumpNum(hm_face, PU_CACHE));
+	}
 	if(ArtifactFlash)
 	{
-		V_DrawPatch(148, HMBAR_Y+5, W_CacheLumpNum(W_GetNumForName("useartia")
+		V_DrawPatch(116, HMBAR_Y+5, W_CacheLumpNum(W_GetNumForName("useartia")
 			+ ArtifactFlash - 1, PU_CACHE));
 		ArtifactFlash--;
 	}
 	else if(CPlayer->readyArtifact > 0)
 	{
-		V_DrawPatch(146, HMBAR_Y+4,
+		V_DrawPatch(114, HMBAR_Y+4,
 			W_CacheLumpName(patcharti[CPlayer->readyArtifact], PU_CACHE));
 		if(CPlayer->inventory[inv_ptr].count > 1)
 		{
-			DrSmallNumber(CPlayer->inventory[inv_ptr].count, 164, HMBAR_Y+27);
+			DrSmallNumber(CPlayer->inventory[inv_ptr].count, 132, HMBAR_Y+27);
 		}
 	}
 	UpdateState |= I_STATBAR;
