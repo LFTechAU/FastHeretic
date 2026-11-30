@@ -9,7 +9,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from lib import pal, tex, spr, gfx, sfx, mus, items, monsters, info as infomod   # noqa: E402
+from lib import pal, tex, spr, gfx, sfx, mus, items, monsters, fpweapons, characters, info as infomod   # noqa: E402
 from lib.wad import Wad, patch, flat, raw                      # noqa: E402
 
 # ------------------------------------------------------------------ textures
@@ -324,10 +324,12 @@ def build(out, preview=None):
     # sprites
     inf = infomod.load()
     w.add('S_START')
-    own = items.build() + monsters.build()
+    own = (items.build() + monsters.build() + characters.build() +
+           fpweapons.build(fpweapons.states_from_info(inf)))
     for n, d in own:
         w.add(n, d)
-    for n, d in spr.build(infomod, inf, set(n for n, _ in own), skip=monsters.names()):
+    skip = monsters.names() | fpweapons.names() | characters.names()
+    for n, d in spr.build(infomod, inf, set(n for n, _ in own), skip=skip):
         w.add(n, d)
     w.add('S_END')
     flats(w)

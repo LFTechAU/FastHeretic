@@ -29,7 +29,7 @@ MATERIALS = {
     'horn':     ((70, 58, 46), 0.35, 24, (0.30, 0.5), (0.3, 1.2, 0.3), 0.4),
     'claw':     ((40, 34, 30), 0.50, 30, (0.10, 0.5), (0.0, 1.0, 1.0), 0.3),
     'iron':     ((92, 94, 100), 0.85, 40, (0.30, 0.35), (0.20, 1.2, 1.0), 0.0),
-    'steel':    ((150, 154, 164), 1.10, 60, (0.10, 0.3), (0.05, 1.5, 1.0), 0.0),
+    'steel':    ((122, 126, 134), 1.00, 60, (0.10, 0.3), (0.05, 1.5, 1.0), 0.0),
     'rust':     ((112, 72, 46), 0.20, 10, (0.50, 0.6), (0.45, 1.6, 1.0), 0.3),
     'mail':     ((66, 66, 70), 0.75, 24, (0.45, 0.4), (0.70, 2.2, 1.0), 0.6),
     'gold':     ((186, 140, 52), 1.00, 40, (0.20, 0.5), (0.10, 1.2, 1.0), 0.0),
@@ -303,7 +303,8 @@ def _scene(prims, P, need_idx=False):
             d = di * (1 - h) + d * h - k * h * (1 - h)
         else:
             d = np.minimum(d, di)
-    d = np.maximum(d, -P[:, 2])      # nothing below the floor
+    if FLOOR:
+        d = np.maximum(d, -P[:, 2])      # nothing below the floor
     return (d, idx) if need_idx else d
 
 
@@ -339,15 +340,21 @@ def _key(prims, *args):
     return h.hexdigest()
 
 
-def render(prims, rotation, W, H, ground=0.0, ss=3, exposure=1.0, cache=True, dither=5):
+FLOOR = True
+
+
+def render(prims, rotation, W, H, ground=0.0, ss=3, exposure=1.0, cache=True, dither=5, floor=True):
     """rotation 1..8 as the engine names them; returns a palette image with
     -1 = transparent. The model origin is at column W/2."""
     if cache:
-        k = _key(prims, rotation, W, H, ground, ss, exposure, dither)
+        k = _key(prims, rotation, W, H, ground, ss, exposure, dither, *(() if floor else ("nofloor",)))
         fn = os.path.join(CACHE, k[:2], k + '.npy')
         if os.path.exists(fn):
             return np.load(fn)
+    global FLOOR
+    FLOOR = floor
     img = _render(prims, rotation, W, H, ground, ss, exposure, dither)
+    FLOOR = True
     if cache:
         os.makedirs(os.path.dirname(fn), exist_ok=True)
         np.save(fn, img)
@@ -503,4 +510,47 @@ def crop(img, ox):
     x0, x1 = cols[0], cols[-1] + 1
     rows = np.where(m.any(1))[0]
     y0, y1 = rows[0], rows[-1] + 1
-    return img[y0:y1], ox - x0, img.shape[0] - y0
+    return img[y0:y1, x0:x1], ox - x0, img.shape[0] - y0
+
+
+# ------------------------------------------------------------ fake perspective
+def perspective(prims, F=150.0, zc=70.0, S=1.0):
+    """squeeze a model into a perspective view seen from y = -F through the
+    screen point (x 0, z zc): nearer parts (smaller y) grow, farther parts
+    shrink. Positions and sizes are scaled per primitive (per end point for
+    capsules, cones and triangles), then everything by S."""
+    def f(p):
+        return S * F / max(F * 0.25, F + p[1])
+
+    def P(p):
+        k = f(p)
+        return np.array([p[0] * k, p[1], zc + (p[2] - zc) * k])
+    out = []
+    for pr in prims:
+        q = Prim.__new__(Prim)
+        q.__dict__.update(pr.__dict__)
+        k = dict(pr.k)
+        if pr.kind == 'cap':
+            fa, fb = f(k['a']), f(k['b'])
+            k['a'], k['b'] = P(k['a']), P(k['b'])
+            k['r'], k['r1'] = k['r'] * fa, k['r1'] * fb
+        elif pr.kind == 'cone':
+            fa, fb = f(k['a']), f(k['b'])
+            k['a'], k['b'] = P(k['a']), P(k['b'])
+            k['ra'], k['rb'] = k['ra'] * fa, k['rb'] * fb
+            k['round'] = k.get('round', 0) * (fa + fb) / 2
+        elif pr.kind == 'tri':
+            c = (k['a'] + k['b'] + k['c']) / 3
+            k['t'] = k['t'] * f(c)
+            k['a'], k['b'], k['c'] = P(k['a']), P(k['b']), P(k['c'])
+        else:
+            fc = f(k['c'])
+            k['c'] = P(k['c'])
+            for key in ('r', 't', 'round'):
+                if key in k:
+                    k[key] = k[key] * fc
+            if 'h' in k:
+                k['h'] = k['h'] * fc
+        q.k = k
+        out.append(q)
+    return out

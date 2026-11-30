@@ -32,10 +32,10 @@ def load():
     statenames = re.findall(r'\b(S_\w+)', e[:e.index('NUMSTATES')])
     sb = _block(s, 'state_t states[NUMSTATES] =')
     states = []
-    for m in re.finditer(r'\{\s*SPR_(\w+)\s*,\s*([^,]+),\s*([^,]+),\s*([^,]+),\s*(\w+)', sb):
+    for m in re.finditer(r'\{\s*SPR_(\w+)\s*,\s*([^,]+),\s*([^,]+),\s*([^,]+),\s*(\w+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)', sb):
         states.append({'sprite': m.group(1), 'frame': int(m.group(2)) & 0x7fff,
                        'bright': bool(int(m.group(2)) & 0x8000),
-                       'next': m.group(5)})
+                       'next': m.group(5), 'misc1': int(m.group(6)), 'misc2': int(m.group(7))})
     sidx = {n: i for i, n in enumerate(statenames)}
     mb = _block(s, 'mobjinfo_t mobjinfo[NUMMOBJTYPES] =')
     mobjs = []

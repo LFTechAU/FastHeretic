@@ -420,7 +420,7 @@ def jobs(table=None, only=None):
             continue
         for fr, (action, phase) in sorted(frames.items()):
             prims = frame_prims(model, action, phase, seed=ord(fr))
-            single = (action == 'death' and phase > 0.85) or action in ('rocks', 'puff', 'ice')
+            single = (action in ('death', 'gib') and phase > 0.85) or action in ('rocks', 'puff', 'ice')
             out.append((name, fr, prims, H, single))
     return out
 
