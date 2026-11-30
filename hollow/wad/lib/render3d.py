@@ -72,6 +72,12 @@ MATERIALS = {
     'rope':     ((120, 96, 60), 0.05, 6, (0.30, 1.0), (0.50, 2.0, 1.0), 0.0),
 }
 
+# portrait hair: strands about two pixels apart at the hero-screen scale
+for _n in ('hair', 'greyhair', 'blonde', 'blackhair', 'curlhair', 'brownhair', 'silverhair'):
+    _m = MATERIALS[_n]
+    MATERIALS[_n + '_p'] = (_m[0], _m[1] * 0.6, _m[2], (0.45, 0.35), (0.6, 0.9, 0.08) if _n != 'curlhair'
+                            else (1.2, 1.1, 0.9), _m[5])
+
 # legacy palette-ramp materials still work: albedo from the ramp at tone
 for _n in pal.RAMP:
     if _n not in MATERIALS:
@@ -366,15 +372,18 @@ FLOOR = True
 
 _MOOD = None
 MOODS = {
+    # the status-bar faces: the same light but softer, so the shadow side still reads at 30 pixels
+    'portrait_small': (np.array([-0.62, -0.55, 0.56]), np.array([0.80, 0.45, 0.10]),
+                       np.array([1.05, 0.90, 0.72]), np.array([0.16, 0.20, 0.30]), np.array([0.035, 0.035, 0.045])),
     # low-key portrait light: a hard warm key from high left, almost no fill,
     # a cold rim from behind
-    'portrait': (np.array([-0.82, -0.40, 0.48]), np.array([0.80, 0.45, 0.10]),
-                 np.array([1.05, 0.90, 0.72]), np.array([0.16, 0.20, 0.30]), np.array([0.035, 0.035, 0.045])),
+    'portrait': (np.array([-0.92, -0.22, 0.42]), np.array([0.80, 0.45, 0.10]),
+                 np.array([1.15, 0.96, 0.76]), np.array([0.13, 0.16, 0.24]), np.array([0.025, 0.024, 0.03])),
 }
 
 
 def render(prims, rotation, W, H, ground=0.0, ss=3, exposure=1.0, cache=True, dither=5, floor=True,
-           mood=None):
+           mood=None, raw=False):
     """rotation 1..8 as the engine names them; returns a palette image with
     -1 = transparent. The model origin is at column W/2."""
     if mood:
@@ -385,19 +394,19 @@ def render(prims, rotation, W, H, ground=0.0, ss=3, exposure=1.0, cache=True, di
         global _MOOD
         _MOOD = mood
         try:
-            return render(prims, rotation, W, H, ground, ss, exposure, cache, dither, floor)
+            return render(prims, rotation, W, H, ground, ss, exposure, cache, dither, floor, raw=raw)
         finally:
             KEY, FILL, KEY_COL, FILL_COL, AMB_COL = saved
             _MOOD = None
     if cache:
         k = _key(prims, rotation, W, H, ground, ss, exposure, dither, *(() if floor else ("nofloor",)),
-                 *((_MOOD,) if _MOOD else ()))
+                 *((_MOOD, 'soft4', tuple(np.round(np.concatenate(MOODS[_MOOD]), 3))) if _MOOD else ()), *(('raw',) if raw else ()))
         fn = os.path.join(CACHE, k[:2], k + '.npy')
         if os.path.exists(fn):
             return np.load(fn)
     global FLOOR
     FLOOR = floor
-    img = _render(prims, rotation, W, H, ground, ss, exposure, dither)
+    img = _render(prims, rotation, W, H, ground, ss, exposure, dither, raw)
     FLOOR = True
     if cache:
         os.makedirs(os.path.dirname(fn), exist_ok=True)
@@ -405,7 +414,7 @@ def render(prims, rotation, W, H, ground=0.0, ss=3, exposure=1.0, cache=True, di
     return img
 
 
-def _render(prims, rotation, W, H, ground, ss, exposure, dither):
+def _render(prims, rotation, W, H, ground, ss, exposure, dither, raw=False):
     theta = 180.0 - (rotation - 1) * 45.0
     R = rot_z(theta)
     wp = transform(prims, R)
@@ -455,6 +464,8 @@ def _render(prims, rotation, W, H, ground, ss, exposure, dither):
     a = c / (ss * ss)
     col = rgb / np.maximum(c, 1)[..., None]
     # partially covered edge pixels fade towards a dark rim (no hard outline)
+    if raw:     # float rgb + coverage, for painted portraits
+        return np.concatenate([col, a[..., None]], -1)
     col = col * (0.45 + 0.55 * a[..., None])
     img = pal.quantize(col, dither).astype(np.int32)
     img[a < 0.42] = -1
@@ -502,10 +513,22 @@ def _shade(wp, P, R):
         sh = np.minimum(sh, np.clip(6 * dd / t, 0, 1))
         t += np.clip(dd, 0.3, 4)
     sh = np.clip(sh, 0, 1) ** 1.4
-    # albedo with blotches
+    # albedo with blotches. Portraits blend the colours of neighbouring
+    # parts across their smooth joins (lips into skin, brows into brow)
+    # instead of switching hard at the nearest part.
     alb = np.zeros((len(P), 3))
+    soft = _MOOD in ('portrait', 'portrait_small')
+    if soft:
+        ds = np.stack([p.sdf(P) for p in wp], 0)
+        dmin = ds.min(0)
+        ks = np.array([0.9 if p.smooth > 0.25 else 0.0 for p in wp])
+        wts = np.where(ks[:, None] > 0, np.exp(-np.maximum(ds - dmin[None], 0) / np.maximum(ks[:, None], 1e-6)),
+                       0.0)
+        wts[idx, np.arange(len(P))] = np.maximum(wts[idx, np.arange(len(P))], 1.0)
+        wts[wts < 0.03] = 0
+        wsum = wts.sum(0)
     for i, (p, m) in enumerate(zip(wp, mats)):
-        sel = idx == i
+        sel = (wts[i] > 0) if soft else (idx == i)
         if not sel.any():
             continue
         if m[0] is None:
@@ -516,7 +539,10 @@ def _shade(wp, P, R):
         n = fbm(Pm[sel] * fq + p.seed * 7.7 + i * 0.37, 3, 11)
         n2 = fbm(Pm[sel] * fq * 4.0 + 3.3, 2, 23)
         v = 1 + (n - 0.5) * 2 * amp + (n2 - 0.5) * amp * 0.6
-        alb[sel] = base * v[:, None]
+        if soft:
+            alb[sel] += base * v[:, None] * (wts[i, sel] / wsum[sel])[:, None]
+        else:
+            alb[sel] = base * v[:, None]
     spec_k = np.array([m[1] for m in mats])[idx]
     shin = np.array([m[2] for m in mats])[idx]
     glow = np.array([p.glow for p in wp])[idx]
@@ -527,12 +553,18 @@ def _shade(wp, P, R):
     Hv = KEY + V
     Hv /= np.linalg.norm(Hv)
     sp = np.clip(N @ Hv, 0, 1) ** shin * spec_k * (kd > 0)
+    sss = np.array([1.0 if p.mat.startswith('skin') or p.mat in ('lips', 'lipdark') else 0.0 for p in wp])[idx]
+    if sss.any():   # light scattering under skin: a warm glow along the shadow edge
+        edge = np.clip((N @ KEY + 0.45) / 0.9, 0, 1) * np.clip(1 - (N @ KEY), 0, 1)
+        sss_term = (edge * sss)[:, None] * np.array([0.18, 0.07, 0.04])[None] * KEY_COL[None] * ao[:, None]
     rim = np.clip(1 + N @ V, 0, 1) ** 4 * 0.25
     sky = np.clip(N[:, 2] * 0.5 + 0.5, 0, 1)
     light = (AMB_COL[None] * (0.6 + 0.6 * sky[:, None]) * ao[:, None] +
              KEY_COL[None] * ((kd * sh)[:, None] * 1.25 + wrap[:, None] * ao[:, None]) +
              FILL_COL[None] * (fd * ao)[:, None] * 0.8 +
              rim[:, None] * FILL_COL[None] * ao[:, None])
+    if sss.any():
+        light = light + sss_term
     col = alb * light + (sp * sh)[:, None] * KEY_COL[None] * 0.9
     # emissive parts (eyes, embers, spells)
     gm = glow > 0

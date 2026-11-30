@@ -238,11 +238,12 @@ def ui(w):
     P('HMBAR', G.hud_bar())
     for n, d in portraits.build():      # hero portraits, bar and hero screen (lib/portraits.py)
         w.add(n, d)
-    # the hero screen's frame (mn_menu.c DrawHeroMenu: frame 186,46, portrait 190,50)
-    fr = np.zeros((84, 72, 3)) + np.array([6.0, 5, 5])
+    # the hero screen's frame (mn_menu.c DrawHeroMenu: frame 196,38, portrait 200,42)
+    FW, FH = portraits.BW + 8, portraits.BH + 8
+    fr = np.zeros((FH, FW, 3)) + np.array([6.0, 5, 5])
     for i, t in enumerate((0.85, 0.55, 0.3)):
-        fr[i, i:72 - i] = fr[83 - i, i:72 - i] = tex.ramp_rgb('gold', t)
-        fr[i:84 - i, i] = fr[i:84 - i, 71 - i] = tex.ramp_rgb('gold', t)
+        fr[i, i:FW - i] = fr[FH - 1 - i, i:FW - i] = tex.ramp_rgb('gold', t)
+        fr[i:FH - i, i] = fr[i:FH - i, FW - 1 - i] = tex.ramp_rgb('gold', t)
     P('HMPFRAME', G.q(fr, 0))
     P('HMXP4', G.q(tex.ramp_rgb('gold', np.array([[0.85] * 4, [0.55] * 4]))))
     P('HMXP1', G.q(tex.ramp_rgb('gold', np.array([[0.85], [0.55]]))))

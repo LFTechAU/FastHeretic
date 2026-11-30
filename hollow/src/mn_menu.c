@@ -756,7 +756,7 @@ static void DrawClassMenu(void)
 //==========================================================================
 //
 // DrawHeroMenu: the two heroes of the chosen class, the one under the
-// cursor shown large in a gold frame (HP<class><hero>, drawn by the WAD
+// cursor shown large (96x116) in a gold frame (HP<class><hero>, drawn by the WAD
 // builder's portraits.py)
 //
 //==========================================================================
@@ -781,14 +781,14 @@ static void DrawHeroMenu(void)
 	int c = MenuPClass;
 	int lump;
 
-	MN_DrTextB("CHOOSE YOUR HERO:", 34, 24);
+	MN_DrTextB("CHOOSE YOUR HERO:", 34, 14);
 	lump = W_CheckNumForName("HMPFRAME");
 	if (lump >= 0)
-		V_DrawPatch(186, 46, W_CacheLumpNum(lump, PU_CACHE));
+		V_DrawPatch(196, 38, W_CacheLumpNum(lump, PU_CACHE));
 	sprintf(name, "HP%c%d", "WHE"[c], hero);
 	lump = W_CheckNumForName(name);
 	if (lump >= 0)
-		V_DrawPatch(190, 50, W_CacheLumpNum(lump, PU_CACHE));
+		V_DrawPatch(200, 42, W_CacheLumpNum(lump, PU_CACHE));
 	MN_DrTextA(HeroLines[c][hero][0], 44, 134);
 	MN_DrTextA(HeroLines[c][hero][1], 44, 144);
 }
