@@ -393,12 +393,13 @@ def build(out, preview=None):
     # sounds
     tags = sound_tags()
     sndinfo, sl = sfx.build(tags)
-    sndinfo += '\n$MAP 1 HMTITLE\n$MAP 2 HMMOOR\n$MAP 3 HMMOOR\n$MAP 4 HMCRYPT\n$MAP 5 HMCRYPT\n'
+    sndinfo += '\n$MAP 1 HMFORT\n$MAP 2 HMMOOR\n$MAP 3 HMMOOR\n$MAP 4 HMCRYPT\n$MAP 5 HMCRYPT\n'
     w.add('SNDINFO', sndinfo.encode())
     for n, d in sl:
         w.add(n, d)
     # music
     w.add('HMTITLE', mus.title_theme())
+    w.add('HMFORT', mus.fort_theme())
     w.add('HMMOOR', mus.moor_theme())
     w.add('HMCRYPT', mus.crypt_theme())
     for alias in ('HUB', 'HALL', 'ORB', 'CHESS', 'DEFSONG'):

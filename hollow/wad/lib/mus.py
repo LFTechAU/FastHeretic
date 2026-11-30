@@ -154,3 +154,80 @@ def title_theme():
             s.note(1, bar * 4, 4, 50 + n, 70)
         s.note(2, bar * 4, 1, 38 if bar % 2 == 0 else 45, 110)
     return s.mus(32)
+
+
+def fort_theme():
+    """'Little Fort': the fort's own tune. A slow fingerpicked guitar over
+    open E and B strings, a piano line, strings and a distant horn. E minor,
+    with a dorian turn in the middle section. Written for Lytelfort."""
+    s = Song(72)
+    s.program(0, 24)   # nylon guitar
+    s.program(1, 0)    # piano
+    s.program(2, 48)   # strings
+    s.program(3, 60)   # french horn
+    s.volume(0, 104); s.volume(1, 92); s.volume(2, 62); s.volume(3, 70)
+    # guitar shapes: bass note, then three upper notes picked in turn,
+    # with the open B (59) and E (64) strings left ringing where they fit
+    G = {'Em': (40, 52, 55, 59, 64), 'C': (48, 55, 59, 64, 67), 'G': (43, 50, 55, 59, 62),
+         'D/F#': (42, 50, 57, 62, 64), 'Am': (45, 52, 57, 60, 64), 'B': (47, 54, 59, 63, 66),
+         'Bsus': (47, 54, 59, 64, 66), 'C#o': (49, 52, 55, 59, 64)}
+    PICK = (0, 3, 2, 4, 1, 4, 2, 3)          # which string on each eighth note
+
+    def bar_guitar(b0, name, vel=92, last=False):
+        sh = G[name]
+        for k, i in enumerate(PICK):
+            if last and k >= 4:
+                break
+            ln = 1.0 if i == 0 else (4 - k * 0.5 if last else 0.9)
+            s.note(0, b0 + k * 0.5, ln, sh[i], vel if i else vel + 8)
+
+    def line(ch, b0, notes, vel):
+        b = b0
+        for n, l in notes:
+            if n:
+                s.note(ch, b, l * 0.95, n, vel)
+            b += l
+
+    intro = ['Em', 'Em', 'C', 'Bsus']
+    A = ['Em', 'C', 'G', 'D/F#', 'Em', 'Am', 'C', 'B']
+    B = ['Am', 'Em', 'C', 'Em', 'Am', 'C#o', 'C', 'B']
+    outro = ['Em', 'C', 'Am', 'Em']
+    mA = [[(71, 2), (69, 1), (67, 1)], [(64, 2), (67, 1), (71, 1)], [(74, 2), (71, 1), (69, 1)],
+          [(69, 3), (66, 1)], [(67, 1), (69, 1), (71, 2)], [(72, 2), (71, 1), (69, 1)],
+          [(67, 1), (64, 1), (67, 1), (69, 1)], [(66, 3), (0, 1)]]
+    mB = [[(76, 2), (74, 1), (72, 1)], [(71, 4)], [(72, 1), (74, 1), (76, 2)], [(79, 2), (78, 1), (76, 1)],
+          [(76, 2), (72, 2)], [(71, 2), (67, 1), (64, 1)], [(64, 1), (67, 1), (72, 1), (71, 1)],
+          [(71, 2), (69, 1), (66, 1)]]
+    bar = 0
+    for c in intro:
+        bar_guitar(bar * 4, c, 84)
+        bar += 1
+    # B (the low string) rings into the first A
+    for rep in range(2):
+        a0 = bar
+        for i, c in enumerate(A):
+            bar_guitar(bar * 4, c)
+            line(1, bar * 4, mA[i], 96 if rep == 0 else 100)
+            if rep == 1:                      # second time: strings under it
+                s.note(2, bar * 4, 3.9, G[c][2] + 12, 64)
+            bar += 1
+        if rep == 0:
+            for i, c in enumerate(B):
+                bar_guitar(bar * 4, c, 96)
+                line(1, bar * 4, mB[i], 100)
+                if i % 2 == 1:                    # the horn has the even bars
+                    s.note(2, bar * 4, 3.9, G[c][3], 60)
+                bar += 1
+            # the horn answers from far off in the middle section
+            line(3, (bar - 8) * 4, [(57, 4), (0, 4), (55, 4), (59, 4), (64, 8), (59, 8)], 72)
+    # outro: slower picking that lets the last chord ring
+    for i, c in enumerate(outro):
+        bar_guitar(bar * 4, c, 84, last=(i == 3))
+        if i == 0:
+            line(1, bar * 4, [(71, 2), (67, 2)], 88)
+        if i == 2:
+            line(1, bar * 4, [(72, 2), (71, 2)], 86)
+        if i == 3:
+            line(1, bar * 4, [(64, 4)], 84)
+        bar += 1
+    return s.mus(bar * 4)
