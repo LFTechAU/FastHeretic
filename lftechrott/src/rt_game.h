@@ -1,0 +1,148 @@
+/*
+Copyright (C) 1994-1995 Apogee Software, Ltd.
+Copyright (C) 2002-2015 icculus.org, GNU/Linux port
+Copyright (C) 2017-2018 Steven LeVesque
+Copyright (C) 2025-2026 lunarmeadow (she/her)
+Copyright (C) 2025-2026 erysdren (it/its)
+
+This program is free software; you can redistribute it and/or
+modify it under the terms of the GNU General Public License
+as published by the Free Software Foundation; either version 2
+of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+#ifndef _rt_game_public
+#define _rt_game_public
+
+//***************************************************************************
+//
+// Public header for RT_GAME.C
+//
+//***************************************************************************
+
+#include "rt_actor.h"
+#include "lumpy.h"
+#include "rt_cfg.h"
+#include "rt_playr.h"
+
+//***************************************************************************
+//
+// DEFINES
+//
+//***************************************************************************
+
+#define MaxHighName 57
+#define MaxScores	7
+
+//***************************************************************************
+//
+// TYPEDEFS
+//
+//***************************************************************************
+
+typedef struct
+{
+	char message[30];
+	byte episode;
+	byte area;
+	byte version;
+	byte picture[16000];
+	word mapcrc;
+	AlternateInformation info;
+} gamestorage_t;
+
+typedef struct
+{
+	char name[MaxHighName + 1];
+	int32_t score;
+	word completed, episode;
+} HighScore;
+
+//***************************************************************************
+//
+// GLOBALS
+//
+//***************************************************************************
+
+extern int PlayerSnds[5];
+
+// extern int SHAKETICS;
+extern uint16_t SHAKETICS; // bna++
+extern int damagecount;
+
+extern HighScore Scores[MaxScores];
+extern int SaveTime;
+
+//***************************************************************************
+//
+// PROTOTYPES
+//
+//***************************************************************************
+
+void SetupPlayScreen(void);
+void SD_PreCache(void);
+void GameMemToScreen(pic_t* source, int x, int y, int bufferofsonly);
+void DrawPlayScreen(bool bufferofsonly);
+
+void DrawKills(bool bufferofsonly);
+void DrawPlayers(void);
+void DrawGameString(int x, int y, const char* str, bool bufferofsonly);
+void DrawNumber(int x, int y, int width, int which, bool bufferofsonly);
+void TakeDamage(int points, objtype* attacker);
+void HealPlayer(int points, objtype* ob);
+void DrawLives(bool bufferofsonly);
+void GiveExtraMan(void);
+void DrawScore(bool bufferofsonly);
+void GivePoints(int32_t points);
+void DrawKeys(bool bufferofsonly);
+void GiveKey(int key);
+void GiveWeapon(objtype* ob, int weapon);
+void GiveMissileWeapon(objtype* ob, int which);
+void GiveLives(int newlives);
+
+void UpdateScore(unsigned int num);
+void UpdateLives(int num);
+
+void DrawTimeXY(int x, int y, int sec, bool bufferofsonly);
+void DrawTime(bool bufferofsonly);
+
+bool SaveTheGame(int num, gamestorage_t* game);
+bool LoadTheGame(int num, gamestorage_t* game);
+void GetSavedMessage(int num, char* message);
+void GetSavedHeader(int num, gamestorage_t* game);
+
+void DrawHighScores(void);
+void CheckHighScore(int32_t score, word other, bool INMENU);
+void LevelCompleted(exit_t playstate);
+void BattleLevelCompleted(int localplayer);
+void Died(void);
+void ScreenShake(void);
+void UpdateTriads(objtype* ob, int num);
+void DrawTriads(bool bufferofsonly);
+void DrawStats(void);
+void DrawBarHealth(bool bufferonly);
+void DrawBarAmmo(bool bufferonly);
+void GM_DrawBonus(int which);
+
+void DrawEpisodeLevel(int x, int y);
+void DoBorderShifts(void);
+void GM_UpdateBonus(int time, int powerup);
+void DoLoadGameAction(void);
+int GetLevel(int episode, int mapon);
+void DrawPause(void);
+void DrawPauseXY(int x, int y);
+void GivePlayerAmmo(objtype* ob, statobj_t* item_pickup, int which);
+
+void DrawColoredMPPic(int xpos, int ypos, int width, int height, int heightmod,
+					  byte* src, bool bufferofsonly, int color);
+void StatusDrawColoredPic(unsigned x, unsigned y, pic_t* nums,
+						  bool bufferofsonly, int color);
+
+void ClearTriads(playertype* pstate);
+#endif

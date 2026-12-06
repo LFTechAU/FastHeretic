@@ -1,0 +1,130 @@
+/*
+Copyright (C) 1994-1995 Apogee Software, Ltd.
+Copyright (C) 2002-2015 icculus.org, GNU/Linux port
+Copyright (C) 2017-2018 Steven LeVesque
+Copyright (C) 2025-2026 lunarmeadow (she/her)
+Copyright (C) 2025-2026 erysdren (it/its)
+
+This program is free software; you can redistribute it and/or
+modify it under the terms of the GNU General Public License
+as published by the Free Software Foundation; either version 2
+of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+#ifndef _rt_draw_public
+#define _rt_draw_public
+
+//***************************************************************************
+//
+//    RT_DRAW.C - Draw-o-rama
+//
+//***************************************************************************
+
+#include "rt_fixed.h"
+
+#define MAXVISIBLE 1024
+
+extern byte* shadingtable; // Shading table for DrawPost
+
+typedef struct
+{
+	int viewheight;
+	int viewx;
+	int shapenum;
+	int altshapenum;
+	int shapesize;
+	int x1, x2, h1, h2;
+	int texturestart;
+	int textureend;
+	byte* colormap;
+
+} visobj_t;
+
+extern word tilemap[MAPSIZE][MAPSIZE]; // wall values only
+extern byte spotvis[MAPSIZE][MAPSIZE];
+
+extern int tics;
+extern int wstart;
+extern int fandc;
+
+//
+// math tables
+//
+extern int16_t tantable[FINEANGLES];
+extern fix32_t sintable[FINEANGLES + FINEANGLEQUAD + 1];
+extern fix32_t* costable;
+
+//
+// refresh variables
+//
+
+extern fix32_t viewx, viewy; // the focal point
+extern int viewangle;
+extern fix32_t viewsin, viewcos;
+
+//
+// ray tracing variables
+//
+
+extern visobj_t vislist[MAXVISIBLE];
+extern visobj_t *visptr, *visstep, *farthest;
+
+extern int32_t xintercept, yintercept;
+extern byte mapseen[MAPSIZE][MAPSIZE];
+extern uint32_t* lights;
+
+extern int hp_startfrac;
+extern int hp_srcstep;
+extern int levelheight;
+extern int maxheight;
+extern int nominalheight;
+
+extern int c_startx;
+extern int c_starty;
+
+extern const int dirangle8[9];
+extern const int dirangle16[16];
+extern int firstcoloffset;
+
+//=========================== macros =============================
+
+#define LightSourceAt(x, y) (*(lights + ((x) << 7) + (y)))
+#define SetLight(x, y, level)                                                  \
+	(LightSourceAt((x), (y)) |= (uint32_t)(level))
+
+//=========================== functions =============================
+
+void GenerateSkyScalerTable(void);
+void BuildTables(void);
+void CalcTics(void);
+void ThreeDRefresh(void);
+void FlipPage(void);
+void TurnShakeOff(void);
+void AdaptDetail(void);
+int CalcHeight(void);
+void DoLoadGameSequence(void);
+void RotateBuffer(int startangle, int endangle, int startscale, int endscale,
+				  int time);
+void RotateScreenScaleFloat(float startAngle, float endAngle, float startScale,
+							float endScale, int time, bool fadeOut,
+							bool drawPlayScreen);
+void ApogeeTitle(void);
+void DopefishTitle(void);
+void RotationFun(void);
+void GetRainBoundingBox(int* xmin, int* xmax, int* ymin, int* ymax);
+void StartupScreenSaver(void);
+void ShutdownScreenSaver(void);
+void UpdateScreenSaver(void);
+void DoEndCinematic(void);
+void DoSharewareEndCinematic(void);
+void DoCreditScreen(void);
+void DoMicroStoryScreen(void);
+void DoInBetweenCinematic(int yoffset, int lump, int delay, char* string);
+
+#endif

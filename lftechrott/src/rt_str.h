@@ -1,0 +1,107 @@
+/*
+Copyright (C) 1994-1995 Apogee Software, Ltd.
+Copyright (C) 2002-2015 icculus.org, GNU/Linux port
+Copyright (C) 2017-2018 Steven LeVesque
+Copyright (C) 2025-2026 lunarmeadow (she/her)
+Copyright (C) 2025-2026 erysdren (it/its)
+
+This program is free software; you can redistribute it and/or
+modify it under the terms of the GNU General Public License
+as published by the Free Software Foundation; either version 2
+of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+//***************************************************************************
+//
+// Public header for RT_STR.C.
+//
+//***************************************************************************
+
+#ifndef _rt_str_public
+#define _rt_str_public
+
+#include "SDL.h"
+#include "lumpy.h"
+
+//***************************************************************************
+//
+// GLOBALS
+//
+//***************************************************************************
+
+extern int fontcolor;
+
+//***************************************************************************
+//
+// TYPEDEFS
+//
+//***************************************************************************
+
+//***************************************************************************
+//
+// PROTOTYPES
+//
+//***************************************************************************
+
+//
+// String rtns
+//
+
+void VW_DrawClippedString(int x, int y, const char* string);
+void US_ClippedPrint(int x, int y, const char* s);
+
+void VWB_DrawPropString(const char* string);
+void VW_MeasurePropString(const char* string, int* width, int* height);
+
+void US_MeasureStr(int* width, int* height, const char* s, ...) ATTR_PRINTF(3, 4);
+
+void VW_DrawPropString(const char* string);
+
+void US_SetPrintRoutines(void (*measure)(const char*, int*, int*, font_t*),
+						 void (*print)(const char*));
+void US_Print(const char* s);
+void US_BufPrint(const char* s);
+void US_PrintUnsigned(uint32_t n);
+void US_PrintSigned(int32_t n);
+void USL_PrintInCenter(const char* s, SDL_Rect *r);
+void US_PrintCentered(const char* s);
+void US_CPrintLine(const char* s);
+void US_CPrint(const char* s);
+
+//
+// Input rtns
+//
+
+bool US_LineInput(int x, int y, char* buf, const char* def, bool escok,
+					 int maxchars, int maxwidth, int color);
+bool US_ConsoleInput(int x, int y, char* buf, const char* def, bool escok,
+					 int maxchars, int maxwidth, int color);
+bool US_lineinput(int x, int y, char* buf, const char* def, bool escok,
+					 int maxchars, int maxwidth, int color);
+int CalibrateJoystick(void);
+
+//
+// Window rtns
+//
+
+void US_DrawWindow(int x, int y, int w, int h);
+void US_CenterWindow(int w, int h);
+
+//
+// Intensity font rtns
+//
+
+void DrawIString(uint16_t x, uint16_t y, const char* string,
+				 int flags);
+void DrawIntensityString(uint16_t x, uint16_t y,
+						 const char* string, int color);
+void VW_MeasureIntensityPropString(const char* string, int* width, int* height);
+byte GetIntensityColor(byte pix);
+
+#endif

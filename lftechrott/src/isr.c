@@ -1,0 +1,203 @@
+/*
+Copyright (C) 1994-1995 Apogee Software, Ltd.
+Copyright (C) 2002-2015 icculus.org, GNU/Linux port
+Copyright (C) 2017-2018 Steven LeVesque
+Copyright (C) 2025-2026 lunarmeadow (she/her)
+Copyright (C) 2025-2026 erysdren (it/its)
+
+This program is free software; you can redistribute it and/or
+modify it under the terms of the GNU General Public License
+as published by the Free Software Foundation; either version 2
+of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
+/*
+============================================================================
+
+													 TIMER INTERRUPT
+
+============================================================================
+*/
+#include <SDL_timer.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include "rt_def.h"
+#include "isr.h"
+#include "rt_in.h"
+#include "rt_util.h"
+#include "profile.h"
+#include "develop.h"
+#include "rt_main.h"
+#include "SDL.h"
+
+// Global Variables
+
+volatile int Keyboard[MAXKEYBOARDSCAN];
+volatile int KeyboardQueue[KEYQMAX];
+volatile int Keystate[MAXKEYBOARDSCAN];
+volatile int Keyhead;
+volatile int Keytail;
+
+volatile bool PausePressed = false;
+volatile bool PanicPressed = false;
+int KeyboardStarted = false;
+
+// global tic cache to reduce expensive SDL timer calls during game loop.
+// be cautious to only READ and not WRITE this, only WRITE from CalcTics().
+// use GetTicCount() in loops where CalcTics isn't called.
+static int ticCount;
+
+// the internal implementation of SDL_GetPerformanceFrequency still uses some expensive clock calls, so cache it as well.
+// I initially believed this was variable as it is often based on things like CPU clocks etc.
+// However, it appears this is a constant after initialization. No need to refresh, at least on most platforms.
+Uint64 frequencyCache;
+
+// update frequency cache every ~0.457 seconds
+// this is the numerator over VBLCOUNTER, and thus this represents 16/35
+// this needs to be 2^n-1 to use the fast modulo trick.
+const int FREQ_POLLING_INTERVAL = 15;
+
+const int ASCIINames[] = // Unshifted ASCII for scan codes
+	{
+		//       0   1   2   3   4   5   6   7   8   9   A   B   C   D   E   F
+		0,	 27,  '1', '2', '3', '4', '5', '6',
+		'7', '8', '9', '0', '-', '=', 8,   9, // 0
+		'q', 'w', 'e', 'r', 't', 'y', 'u', 'i',
+		'o', 'p', '[', ']', 13,	 0,	  'a', 's', // 1
+		'd', 'f', 'g', 'h', 'j', 'k', 'l', ';',
+		39,	 '`', 0,   92,	'z', 'x', 'c', 'v', // 2
+		'b', 'n', 'm', ',', '.', '/', 0,   '*',
+		0,	 ' ', 0,   0,	0,	 0,	  0,   0, // 3
+		0,	 0,	  0,   0,	0,	 0,	  0,   '7',
+		'8', '9', '-', '4', '5', '6', '+', '1', // 4
+		'2', '3', '0', 127, 0,	 0,	  0,   0,
+		0,	 0,	  0,   0,	0,	 0,	  0,   0, // 5
+		0,	 0,	  0,   0,	0,	 0,	  0,   0,
+		0,	 0,	  0,   0,	0,	 0,	  0,   0, // 6
+		0,	 0,	  0,   0,	0,	 0,	  0,   0,
+		0,	 0,	  0,   0,	0,	 0,	  0,   0 // 7
+};
+
+const int ShiftNames[] = // Shifted ASCII for scan codes
+	{
+		//       0   1   2   3   4   5   6   7   8   9   A   B   C   D   E   F
+		0,	 27,  '!', '@', '#', '$', '%', '^',
+		'&', '*', '(', ')', '_', '+', 8,   9, // 0
+		'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I',
+		'O', 'P', '{', '}', 13,	 0,	  'A', 'S', // 1
+		'D', 'F', 'G', 'H', 'J', 'K', 'L', ':',
+		34,	 '~', 0,   '|', 'Z', 'X', 'C', 'V', // 2
+		'B', 'N', 'M', '<', '>', '?', 0,   '*',
+		0,	 ' ', 0,   0,	0,	 0,	  0,   0, // 3
+		0,	 0,	  0,   0,	0,	 0,	  0,   '7',
+		'8', '9', '-', '4', '5', '6', '+', '1', // 4
+		'2', '3', '0', 127, 0,	 0,	  0,   0,
+		0,	 0,	  0,   0,	0,	 0,	  0,   0, // 5
+		0,	 0,	  0,   0,	0,	 0,	  0,   0,
+		0,	 0,	  0,   0,	0,	 0,	  0,   0, // 6
+		0,	 0,	  0,   0,	0,	 0,	  0,   0,
+		0,	 0,	  0,   0,	0,	 0,	  0,   0 // 7
+};
+
+static int ticoffset; /* offset for SDL_GetTicks() */
+static int ticbase;	  /* game-supplied base */
+
+// - getter for ticCount -
+//
+// global tic cache to reduce expensive SDL timer calls during game loop.
+// be cautious to only READ and not WRITE this, only WRITE from CalcTics().
+// use GetTicCount() in loops where CalcTics isn't called.
+// Be cautious using the cached tic for time operations/waiting as it may be out-of-sync with real tic.
+int GetCachedTic(void)
+{
+	return ticCount;
+}
+
+// - setter for ticCount -
+//
+// global tic cache to reduce expensive SDL timer calls during game loop.
+// be cautious to only READ and not WRITE this, only WRITE from CalcTics().
+// use GetTicCount() in loops where CalcTics isn't called.
+void SetCachedTic(int newTics)
+{
+	ticCount = newTics;
+}
+
+int GetTicCount(void)
+{
+	return (SDL_GetPerformanceCounter() * VBLCOUNTER) / frequencyCache;
+}
+
+/*
+================
+=
+= ISR_SetTime
+=
+================
+*/
+void ISR_SetTime(int settime)
+{
+	ticoffset = SDL_GetTicks();
+	ticbase = settime;
+}
+
+/*
+================
+=
+= I_Delay
+=
+================
+*/
+
+void I_Delay(int delay)
+{
+	int time;
+
+	delay = (VBLCOUNTER * delay) / 10;
+	IN_ClearKeysDown();
+	time = GetCachedTic();
+	while (!LastScan && !IN_GetMouseButtons() && GetCachedTic() < time + delay)
+	{
+		IN_UpdateKeyboard();
+	}
+}
+
+/*
+===============
+=
+= I_StartupTimer
+=
+===============
+*/
+
+void I_StartupTimer(void)
+{
+	frequencyCache = SDL_GetPerformanceFrequency();
+}
+
+void I_ShutdownTimer(void)
+{
+}
+
+/*
+===============
+=
+= I_StartupKeyboard
+=
+===============
+*/
+
+void I_StartupKeyboard(void)
+{
+}
+
+void I_ShutdownKeyboard(void)
+{
+}

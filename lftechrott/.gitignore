@@ -1,0 +1,88 @@
+# Prerequisites
+*.d
+
+# Object files
+*.o
+*.ko
+*.obj
+*.elf
+
+# Linker output
+*.ilk
+*.map
+*.exp
+
+# Precompiled Headers
+*.gch
+*.pch
+
+# Libraries
+*.lib
+*.a
+*.la
+*.lo
+
+# Shared objects (inc. Windows DLLs)
+*.dll
+*.so
+*.so.*
+*.dylib
+
+# VS Code files
+.vscode/
+
+# Executables
+*.exe
+*.out
+*.app
+*.i*86
+*.x86_64
+*.hex
+
+rott*
+barrett*
+
+rott.exe
+barrett.exe
+
+# ROTT data files
+*.RTC
+*.RTS
+*.RTL
+*.DMO
+*.WAD
+*.ROT
+
+# Debug files
+*.dSYM/
+*.su
+*.idb
+*.pdb
+
+# Kernel Module Compile Results
+*.mod*
+*.cmd
+.tmp_versions/
+modules.order
+Module.symvers
+Mkfile.old
+dkms.conf
+stderr.log
+
+# clangd
+*.idx
+src/compile_commands.json
+
+# cmake
+CMakeFiles/
+cmake-build*/
+build*/
+compile_commands.json
+CMakeCache.txt
+Makefile
+cmake_install.cmake
+
+userdata/
+*.DOC
+
+.kateproject.build
