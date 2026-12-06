@@ -234,7 +234,7 @@ void MUSIC_SetMaxFMMidiChannel(int channel)
 
 void MUSIC_SetVolume(int volume)
 {
-	if(useoplmusic && OPL_IsHooked())
+	if(useoplmusic)
 		OPL_SetVolume(volume >> 1);
 	else
 		Mix_VolumeMusic(volume >> 1); // convert 0-255 to 0-128.
@@ -252,6 +252,8 @@ void MUSIC_ResetMidiChannelVolumes(void)
 
 int MUSIC_GetVolume(void)
 {
+	if(useoplmusic)
+		return OPL_GetVolume() << 1;
 	return (Mix_VolumeMusic(-1) << 1); // convert 0-128 to 0-255.
 } // MUSIC_GetVolume
 
@@ -385,12 +387,19 @@ void MUSIC_GetSongLength(songtic* pos)
 
 int MUSIC_FadeVolume(int tovolume, int milliseconds)
 {
+	if(useoplmusic)
+	{
+		OPL_FadeTo(tovolume >> 1, milliseconds);
+		return (MUSIC_Ok);
+	}
 	Mix_FadeOutMusic(milliseconds);
 	return (MUSIC_Ok);
 } // MUSIC_FadeVolume
 
 int MUSIC_FadeActive(void)
 {
+	if(useoplmusic)
+		return OPL_FadeActive() ? __FX_TRUE : __FX_FALSE;
 	return ((Mix_FadingMusic() == MIX_FADING_OUT) ? __FX_TRUE : __FX_FALSE);
 } // MUSIC_FadeActive
 

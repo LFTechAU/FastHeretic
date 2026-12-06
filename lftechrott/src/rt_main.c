@@ -239,6 +239,9 @@ int main(int argc, char* argv[])
 	//   UL_ErrorStartup ();
 
 	// initialize SDL
+	// LFTech: the click that focuses the window also grabs the mouse
+	SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
+
 	if (SDL_InitSubSystem(SDL_INIT_VIDEO | SDL_INIT_AUDIO) < 0)
 	{
 		Error("Could not initialize SDL\n");

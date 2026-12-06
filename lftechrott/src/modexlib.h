@@ -68,6 +68,8 @@ void FitWindowToScreen(void);
 void LFT_SetDisplayMode(int mode);
 void LFT_UpdateMouseCapture(void);
 void LFT_ToggleMouseRelease(void);
+void LFT_ReleaseMouse(void);
+int LFT_ClickInWindow(void);
 
 void FreeFramebuffer(void);
 void AllocateFramebuffer(void);

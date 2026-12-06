@@ -1,4 +1,4 @@
-LFTech ROTT 0.1 (Windows)
+LFTech ROTT 0.2 (Windows)
 =========================
 
 Rise of the Triad for Windows, based on the Barrett source port
@@ -10,22 +10,33 @@ Copy lftrott.exe, SDL2.dll and SDL2_mixer.dll into your ROTT folder (the
 one with DARKWAR.WAD, e.g. next to barrett.exe) and run lftrott.exe.
 It shares Barrett's settings and saves in the userdata folder.
 
-New in 0.1
-----------
-Window mode with a title bar you can drag around
-  - Alt+Enter switches between fullscreen and the window.
-  - Or: Options > Visual Options > Display Options > Bordered Window.
-  - The window opens at 4:3, 80% of your screen height, centred.
-  - In the window, the mouse is only held while you are playing. Open the
-    menu (Esc) or pause and it is let go, so you can drag the title bar.
-  - Ctrl+G lets go of the mouse while playing; click in the window to
-    take it back.
+Window mode
+-----------
+  - Alt+Enter switches between fullscreen and a window with a title bar.
+    Or: Options > Visual Options > Display Options > Bordered Window.
+  - The window opens at 80% of your screen height, the same shape as the
+    game picture, centred.
+  - Mouse works like 86Box: click in the window to capture it,
+    Ctrl+End (or Ctrl+G) to let it go and drag the title bar. It is also
+    let go in the menus, when paused or when you switch away, and taken
+    back when play resumes. The title bar says which.
   - Start in a window: lftrott.exe WINDOW
 
-Doom-style FM music
-  - Music plays through an emulated Sound Blaster FM chip with Doom 1.9's
-    own instrument bank and Doom's (DMX) volume curve, on one chip like Doom.
-  - If you hear the normal MIDI music instead, turn on
+Music
+-----
+  - FM music like a Sound Blaster in DOS: ROTT's own FM instruments on
+    one OPL chip, only the 10 channels the DOS FM driver played.
+  - Music fades in and out properly (Barrett's FM music could go silent
+    after a fade or jump in volume).
+  - userdata\opl.ini, [lftech] section:
+      music=rott    ROTT's own FM sound (default)
+      music=doom    Doom's FM instruments (DMX)
+      music=custom  Barrett's [chip] settings
+  - If you hear normal MIDI music instead of FM, turn on
     Options > Ext User Options > Use OPL Music.
-  - To go back to Barrett's music bank, set doomstyle=0 in
-    userdata\opl.ini.
+
+Changes
+-------
+0.2  86Box-style mouse capture, window shaped like the picture,
+     ROTT FM music by default, music fades fixed, channels 1-10 only.
+0.1  Draggable window, Alt+Enter, Doom-style FM music.

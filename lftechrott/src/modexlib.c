@@ -176,13 +176,14 @@ void FitWindowToScreen(void)
 		disp = 0;
 	SDL_GetDisplayUsableBounds(disp, &scrBounds);
 
-	// 80% of the usable height (taskbar excluded), 4:3, never wider than the screen
+	// 80% of the usable height (taskbar excluded), same shape as the game's
+	// picture (so no black bars), never wider than 90% of the screen
 	h = scrBounds.h * 4 / 5;
-	w = h * 4 / 3;
+	w = (int)((long long)h * VIRTUALWIDTH / VIRTUALHEIGHT);
 	if (w > scrBounds.w * 9 / 10)
 	{
 		w = scrBounds.w * 9 / 10;
-		h = w * 3 / 4;
+		h = (int)((long long)w * VIRTUALHEIGHT / VIRTUALWIDTH);
 	}
 	if (w < 320) w = 320;
 	if (h < 240) h = 240;
@@ -217,41 +218,74 @@ void LFT_SetDisplayMode(int mode)
 	LFT_UpdateMouseCapture();
 }
 
-// LFTech: in a window the mouse is only captured while you are actually
-// playing. In the menus, while paused, or after Ctrl+G it is let go, so you
-// can grab the title bar and drag the window. Click in the window (or close
-// the menu) to capture it again.
-bool lft_mouse_released = 0;
+// LFTech: mouse capture in a window works like 86Box. Click in the window
+// to grab the mouse; Ctrl+End (or Ctrl+G) lets it go so you can drag the
+// title bar. It is also let go when you open the menu, pause, or switch
+// away, and grabbed again when play resumes.
+bool lft_mouse_grab = 1;
 static int lft_captured = -1;
+static int lft_wasplaying = -1;
+
+void LFT_ReleaseMouse(void)
+{
+	lft_mouse_grab = 0;
+	LFT_UpdateMouseCapture();
+}
+
+// returns 1 if the click was used to grab the mouse (and should be ignored)
+int LFT_ClickInWindow(void)
+{
+	if (lft_captured == 1 || !mouseenabled)
+		return 0;
+	lft_mouse_grab = 1;
+	LFT_UpdateMouseCapture();
+	return 1;
+}
 
 void LFT_ToggleMouseRelease(void)
 {
-	lft_mouse_released ^= 1;
-	LFT_UpdateMouseCapture();
+	if (lft_captured == 1)
+		LFT_ReleaseMouse();
+	else
+		LFT_ClickInWindow();
 }
 
 void LFT_UpdateMouseCapture(void)
 {
 	extern bool inmenu;
-	int want;
+	int want, focused, playing;
 
 	if (window == NULL)
 		return;
 
-	want = mouseenabled &&
-		   ((SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) != 0) &&
-		   !(SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED);
+	focused = ((SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) != 0) &&
+			  !(SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED);
+	playing = !inmenu && !GamePaused && (playstate == ex_stillplaying);
 
-	if (want && !sdl_fullscreen)
+	if (playing != lft_wasplaying)
 	{
-		if (lft_mouse_released || inmenu || GamePaused ||
-			(playstate != ex_stillplaying))
-			want = 0;
+		lft_wasplaying = playing;
+		lft_mouse_grab = playing; // grab when play starts, let go in menus
 	}
+	if (!focused)
+		lft_mouse_grab = 0;
+
+	if (sdl_fullscreen)
+		want = mouseenabled && focused;
+	else
+		want = mouseenabled && focused && lft_mouse_grab;
 
 	if (want == lft_captured)
 		return;
 	lft_captured = want;
+
+	// title bar hint, like 86Box
+	if (sdl_fullscreen || !mouseenabled)
+		SDL_SetWindowTitle(window, "LFTech ROTT");
+	else if (want)
+		SDL_SetWindowTitle(window, "LFTech ROTT - Press Ctrl+End to release mouse");
+	else
+		SDL_SetWindowTitle(window, "LFTech ROTT - Click to capture mouse");
 
 	SDL_SetRelativeMouseMode(want ? SDL_TRUE : SDL_FALSE);
 	SDL_SetWindowMouseGrab(window, want ? SDL_TRUE : SDL_FALSE);

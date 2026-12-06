@@ -87,7 +87,6 @@ static word sdl_sticks_joybits = 0;
 static HashTable* scancodes;
 extern bool sdl_fullscreen;
 extern bool borderlessWindow;
-extern bool lft_mouse_released;
 
 extern SDL_Window* window;
 
@@ -231,6 +230,15 @@ static int sdl_key_filter(const SDL_Event* event)
 	// SDL_GrabMode grab_mode = SDL_GRAB_OFF;
 	int extended;
 
+	// LFTech: Ctrl+End lets go of the mouse, as in 86Box
+	if ((event->key.keysym.sym == SDLK_END) &&
+		(event->key.state == SDL_PRESSED) &&
+		(event->key.keysym.mod & KMOD_CTRL))
+	{
+		LFT_ReleaseMouse();
+		return (0);
+	}
+
 	if ((event->key.keysym.sym == SDLK_g) &&
 		(event->key.state == SDL_PRESSED) &&
 		(event->key.keysym.mod & KMOD_CTRL))
@@ -327,13 +335,9 @@ static int root_sdl_event_filter(const SDL_Event* event)
 	case SDL_MOUSEMOTION:
 	case SDL_MOUSEBUTTONUP:
 	case SDL_MOUSEBUTTONDOWN:
-		// LFTech: a click in the window takes the mouse back after Ctrl+G
-		if ((event->type == SDL_MOUSEBUTTONDOWN) && lft_mouse_released)
-		{
-			lft_mouse_released = 0;
-			LFT_UpdateMouseCapture();
+		// LFTech: a click in the window grabs the mouse (86Box style)
+		if ((event->type == SDL_MOUSEBUTTONDOWN) && LFT_ClickInWindow())
 			return (0);
-		}
 		return (sdl_mouse_button_filter(event));
 	case SDL_QUIT:
 		/* !!! rcg TEMP */

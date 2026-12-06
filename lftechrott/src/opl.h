@@ -28,10 +28,13 @@ typedef struct opl
     int oplChipNum;
     int bankNum;
     int emulator;
-    int doomStyle; // LFTech: 1 = play music the way Doom does
+    int doomStyle; // LFTech music style: 0 = custom [chip] settings, 1 = Doom, 2 = ROTT FM
 } oplCfg;
 
 void OPL_Init(void);
+void OPL_FadeTo(float newVol, int ms);
+int OPL_FadeActive(void);
+int OPL_GetVolume(void);
 void OPL_Free(void);
 
 void OPL_RegisterHook(void);

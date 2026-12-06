@@ -36,6 +36,19 @@ static bool isHooked = false;
 extern bool useoplmusic;
 
 static float volume = 0;
+// LFTech: music fades for OPL (Barrett only faded SDL_mixer music, so a
+// fade-in left OPL music silent and fade-outs jumped)
+static volatile float lft_level = 0;     // current 0-127
+static volatile float lft_target = 0;
+static volatile float lft_step = 0;      // per output sample frame
+static int lft_doomstyle = 0;
+static float lft_makeup = 1.0f; // one chip is quieter than Barrett's two
+
+static float LevelToGain(float lvl)
+{
+    float s = lvl / 127;
+    return 10 * s * s * lft_makeup;
+}
 
 static struct ADLMIDI_AudioFormat s_audioFormat;
 
@@ -60,9 +73,14 @@ static int OPL_FetchConfig(void* user, const char* section,
     {
         cfg->emulator = atoi(value);
     }
-    else if(MATCH("lftech", "doomstyle"))
+    else if(MATCH("lftech", "music"))
     {
-        cfg->doomStyle = atoi(value);
+        if (SDL_strcasecmp(value, "doom") == 0)
+            cfg->doomStyle = 1;
+        else if (SDL_strcasecmp(value, "rott") == 0)
+            cfg->doomStyle = 2;
+        else
+            cfg->doomStyle = 0;
     }
     else
     {
@@ -82,10 +100,11 @@ static bool OPL_WriteDefault(const char* path)
 
     // LFTech section
     fputs("[lftech]\n", ini);
-    fputs("; 1 = Doom-style FM music: Doom's own instrument bank (Bobby Prince,\n", ini);
-    fputs(";     Doom 1.9), DMX volume curve, one OPL chip (default)\n", ini);
-    fputs("; 0 = use the [chip] settings below\n", ini);
-    fputs("doomstyle=1\n\n", ini);
+    fputs("; music=rott   ROTT's own FM instruments on one chip, like a\n", ini);
+    fputs(";              Sound Blaster in DOS (default)\n", ini);
+    fputs("; music=doom   Doom's FM instruments and volume curve (DMX)\n", ini);
+    fputs("; music=custom use the [chip] settings below\n", ini);
+    fputs("music=rott\n\n", ini);
 
     // open chip section
     fputs("[chip]\n", ini);
@@ -131,7 +150,7 @@ static bool OPL_WriteDefault(const char* path)
 void OPL_Init(void)
 {
     char oplCfgPath[512];
-    oplCfg cfg = {0, 0, 0, 1};
+    oplCfg cfg = {0, 0, 0, 2};
 
     GetPathFromEnvironment(oplCfgPath, ApogeePath, "opl.ini");
 
@@ -180,13 +199,26 @@ void OPL_Init(void)
     // LFTech: Doom-style music. Bank 14 is Doom 1.9's GENMIDI (Bobby Prince
     // v2), with DMX's volume curve on a single chip, like Doom on a
     // Sound Blaster.
-    if (cfg.doomStyle)
+    if (cfg.doomStyle == 1)
     {
         adl_setNumChips(midi_player, 1);
         adl_setBank(midi_player, 14);
         adl_setNumFourOpsChn(midi_player, 0);
         adl_setVolumeRangeModel(midi_player, ADLMIDI_VolumeModel_DMX);
+        lft_doomstyle = 1;
+        lft_makeup = 1.5f;
         printf("LFTech ROTT: Doom-style FM music\n");
+    }
+    // LFTech: ROTT v1.3's own Apogee FM bank and volume curve, one chip
+    else if (cfg.doomStyle == 2)
+    {
+        adl_setNumChips(midi_player, 1);
+        adl_setBank(midi_player, 67);
+        adl_setNumFourOpsChn(midi_player, 0);
+        adl_setVolumeRangeModel(midi_player, ADLMIDI_VolumeModel_APOGEE);
+        lft_doomstyle = 1;
+        lft_makeup = 2.0f;
+        printf("LFTech ROTT: ROTT FM music\n");
     }
 
     Mix_QuerySpec(NULL, &obtained_format, NULL);
@@ -276,8 +308,33 @@ void OPL_SetVolume(float newVol)
     // newvol/127 = normalize to 0.0-1.0
     // y = 10 * (newVol / 127) ^ 2
     // essentially, 0.0-10.0f scaled to square of volumescale
-    float volumescale = newVol / 127;
-    volume = 10 * pow(volumescale, 2);
+    lft_level = lft_target = newVol;
+    lft_step = 0;
+    volume = LevelToGain(newVol);
+}
+
+// LFTech: fade to a 0-127 level over ms milliseconds
+void OPL_FadeTo(float newVol, int ms)
+{
+    if (ms <= 0)
+    {
+        OPL_SetVolume(newVol);
+        return;
+    }
+    lft_target = newVol;
+    lft_step = (newVol - lft_level) / (44100.0f * ms / 1000.0f);
+    if (lft_step == 0)
+        lft_level = newVol;
+}
+
+int OPL_FadeActive(void)
+{
+    return lft_step != 0;
+}
+
+int OPL_GetVolume(void)
+{
+    return (int)(lft_target + 0.5f);
 }
 
 int OPL_IsPlaying(void)
@@ -302,6 +359,14 @@ bool OPL_Play(char* buffer, int size, int loopflag)
     }
 
     adl_setLoopEnabled(midi_player, loopflag);
+
+    // LFTech: ROTT's songs keep extra General MIDI parts on channels 11-16
+    // that FM cards never played (Apogee's FM driver stops at channel 10).
+    if (lft_doomstyle)
+    {
+        for (int ch = 0; ch < 16; ch++)
+            adl_setChannelEnabled(midi_player, ch, ch < 10);
+    }
 
     isPlaying = true;
     SDL_PauseAudio(0);
@@ -338,6 +403,19 @@ static void OPLcallback(void *cbFunc, Uint8 *stream, int len)
 
     for(int i = 0; i < samples_count; i++)
     {
+        // LFTech: step the fade once per stereo frame
+        if ((i & 1) == 0 && lft_step != 0)
+        {
+            lft_level += lft_step;
+            if ((lft_step > 0 && lft_level >= lft_target) ||
+                (lft_step < 0 && lft_level <= lft_target))
+            {
+                lft_level = lft_target;
+                lft_step = 0;
+            }
+            volume = LevelToGain(lft_level);
+        }
+
         float clampVal = (float)sampleBuf[i] * volume;
 
         clampVal = clampVal > INT16_MAX ? INT16_MAX : 
