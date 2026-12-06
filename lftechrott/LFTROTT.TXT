@@ -1,4 +1,4 @@
-LFTech ROTT 0.7 (Windows)
+LFTech ROTT 0.8 (Windows)
 =========================
 
 Rise of the Triad for Windows, based on the Barrett source port
@@ -20,6 +20,8 @@ Window mode
     Ctrl+End (or Ctrl+G) to let it go and drag the title bar. It is also
     let go in the menus, when paused or when you switch away, and taken
     back when play resumes. The title bar says which.
+  - The game ignores the mouse unless it is captured, and the keyboard
+    unless its window is the active one.
   - Start in a window: lftrott.exe WINDOW
 
 Music
@@ -39,6 +41,8 @@ Music
 
 Changes
 -------
+0.8  Mouse does nothing unless captured, keyboard does nothing when
+     another window is active.
 0.7  Music now uses ROTT's original DOS music code on an emulated
      Sound Blaster FM chip (old sound: music=adlmidi).
 0.6  Removed the Doom, Raptor and DMXOPL music choices (ROTT's songs

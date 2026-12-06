@@ -230,6 +230,10 @@ static int sdl_key_filter(const SDL_Event* event)
 	// SDL_GrabMode grab_mode = SDL_GRAB_OFF;
 	int extended;
 
+	// LFTech: no keys reach the game unless its window has the keyboard
+	if (SDL_GetKeyboardFocus() != window)
+		return (0);
+
 	// LFTech: Ctrl+End lets go of the mouse, as in 86Box
 	if ((event->key.keysym.sym == SDLK_END) &&
 		(event->key.state == SDL_PRESSED) &&
@@ -383,9 +387,9 @@ void INL_GetMouseDelta(int* x, int* y)
 {
 	IN_PumpEvents();
 	
-	if((SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) != 0)
-		SDL_GetRelativeMouseState(x, y);
-	else
+	// LFTech: the mouse only moves things while it is captured
+	SDL_GetRelativeMouseState(x, y);
+	if (!LFT_MouseCaptured())
 		*x = *y = 0;
 }
 
@@ -403,7 +407,7 @@ word IN_GetMouseButtons(void)
 
 	IN_PumpEvents();
 
-	if((SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) != 0)
+	if (LFT_MouseCaptured())
 		buttons = sdl_mouse_button_mask;
 	else
 	 	buttons = 0;
@@ -863,6 +867,13 @@ void IN_Shutdown(void)
 // IN_ClearKeysDown() - Clears the keyboard array
 //
 //******************************************************************************
+
+// LFTech: drop held keys and anything still queued
+void LFT_ClearKeyboard(void)
+{
+	Keyhead = Keytail = 0;
+	IN_ClearKeysDown();
+}
 
 void IN_ClearKeysDown(void)
 {

@@ -226,6 +226,12 @@ bool lft_mouse_grab = 1;
 static int lft_captured = -1;
 static int lft_wasplaying = -1;
 
+// LFTech: the game only gets the mouse while it is captured (86Box style)
+int LFT_MouseCaptured(void)
+{
+	return lft_captured == 1;
+}
+
 void LFT_ReleaseMouse(void)
 {
 	lft_mouse_grab = 0;
@@ -868,6 +874,11 @@ void sdl_handle_window_events(const SDL_Event* event)
 	{
 		case SDL_WINDOWEVENT_FOCUS_LOST:
 		case SDL_WINDOWEVENT_MINIMIZED:
+			// LFTech: forget keys held when switching away, so nothing
+			// stays pressed (their key-ups go to the other window)
+			LFT_ClearKeyboard();
+			LFT_UpdateMouseCapture();
+			break;
 		case SDL_WINDOWEVENT_FOCUS_GAINED:
 		case SDL_WINDOWEVENT_RESTORED:
 			LFT_UpdateMouseCapture();
