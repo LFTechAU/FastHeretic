@@ -1,4 +1,4 @@
-LFTech ROTT 0.4 (Windows)
+LFTech ROTT 0.5 (Windows)
 =========================
 
 Rise of the Triad for Windows, based on the Barrett source port
@@ -36,12 +36,15 @@ Music
       music=raptor  Raptor's FM instruments (DMX)
       music=raptor-tuned   Raptor's FM instruments rebalanced for ROTT
       music=raptor-tuned-rottdrums   same, with ROTT's own drums
+      music=dmxopl  DMXOPL instruments in OPL3 stereo, like "FM Synth:
+                    DMX" in the Doom + Doom II re-release
       music=custom  Barrett's [chip] settings
   - If you hear normal MIDI music instead of FM, turn on
     Options > Ext User Options > Use OPL Music.
 
 Changes
 -------
+0.5  DMXOPL stereo music choice (music=dmxopl).
 0.4  Raptor music choices (music=raptor / raptor-tuned /
      raptor-tuned-rottdrums).
 0.3  "Doom tuned for ROTT" music choices (music=tuned / tuned-rottdrums),
