@@ -24,6 +24,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #include <ini.h>
 
 #include "opl.h"
+#include "apogee/lftapogee.h"
 #include "rt_def.h"
 #include "rt_util.h"
 #include "rt_cfg.h"
@@ -42,6 +43,8 @@ static volatile float lft_level = 0;     // current 0-127
 static volatile float lft_target = 0;
 static volatile float lft_step = 0;      // per output sample frame
 static int lft_doomstyle = 0;
+static int lft_apogee = 0; // LFTech: ROTT's own DOS music code (apogee/)
+#define LFT_APOGEE_GAIN 6.0f // music about as loud as the sound effects, like a Sound Blaster
 static float lft_makeup = 1.0f; // one chip is quieter than Barrett's two
 
 static float LevelToGain(float lvl)
@@ -79,6 +82,8 @@ static int OPL_FetchConfig(void* user, const char* section,
         // settings. Old DMX choices from 0.1-0.5 fall back to rott.
         if (SDL_strcasecmp(value, "custom") == 0)
             cfg->doomStyle = 0;
+        else if (SDL_strcasecmp(value, "adlmidi") == 0)
+            cfg->doomStyle = 3;
         else
             cfg->doomStyle = 2;
     }
@@ -100,8 +105,10 @@ static bool OPL_WriteDefault(const char* path)
 
     // LFTech section
     fputs("[lftech]\n", ini);
-    fputs("; music=rott   ROTT's own FM instruments on one chip, like a\n", ini);
-    fputs(";              Sound Blaster in DOS (default)\n", ini);
+    fputs("; music=rott   ROTT's original DOS music code on an emulated Sound\n", ini);
+    fputs(";              Blaster FM chip, like the DOS game (default)\n", ini);
+    fputs("; music=adlmidi ROTT's FM instruments played by libADLMIDI\n", ini);
+    fputs(";              (LFTech ROTT 0.2-0.6)\n", ini);
     fputs("; music=custom use the [chip] settings below\n", ini);
     fputs("music=rott\n\n", ini);
 
@@ -195,8 +202,19 @@ void OPL_Init(void)
 
     adl_setVolumeRangeModel(midi_player, ADLMIDI_VolumeModel_AUTO);
 
-    // LFTech: ROTT v1.3's own Apogee FM bank and volume curve, one chip
+    // LFTech: ROTT's own DOS music code, Apogee Sound System 1.04 MIDI.C
+    // and AL_MIDI.C, on one emulated OPL2 as on an original Sound Blaster
     if (cfg.doomStyle == 2)
+    {
+        int freq = 44100;
+        Mix_QuerySpec(&freq, NULL, NULL);
+        LFTA_Init(freq);
+        lft_apogee = 1;
+        printf("LFTech ROTT: ROTT FM music (original Apogee driver, OPL2)\n");
+    }
+    // LFTech: ROTT v1.3's own Apogee FM bank and volume curve, one chip,
+    // played by libADLMIDI (0.2-0.6 default)
+    else if (cfg.doomStyle == 3)
     {
         adl_setNumChips(midi_player, 1);
         adl_setBank(midi_player, 67);
@@ -325,6 +343,8 @@ int OPL_GetVolume(void)
 
 int OPL_IsPlaying(void)
 {
+    if (lft_apogee)
+        return LFTA_Playing();
     return isPlaying;
 }
 
@@ -335,8 +355,22 @@ int OPL_IsHooked(void)
 
 
 
+int OPL_Apogee(void)
+{
+    return lft_apogee;
+}
+
 bool OPL_Play(char* buffer, int size, int loopflag)
 {
+    if (lft_apogee)
+    {
+        if (!LFTA_Play(buffer, size, loopflag))
+            return false;
+        isPlaying = true;
+        SDL_PauseAudio(0);
+        return true;
+    }
+
     if(adl_openData(midi_player, buffer, size) < 0)
     {
         fprintf(stderr, "Couldn't open music file: %s\n", adl_errorInfo(midi_player));
@@ -363,17 +397,36 @@ bool OPL_Play(char* buffer, int size, int loopflag)
 
 void OPL_Stop(void)
 {
+    if (lft_apogee)
+    {
+        LFTA_Stop();
+        return;
+    }
     isPlaying = false;
 }
 
 void OPL_Pause(void)
 {
+    if (lft_apogee)
+    {
+        LFTA_Pause();
+        return;
+    }
     isPlaying = false;
 }
 
 
 static void OPLcallback(void *cbFunc, Uint8 *stream, int len)
 {
+    // LFTech: the Apogee driver keeps running while stopped or paused, so
+    // notes that were playing fade out the way the FM chip lets them
+    if (lft_apogee)
+    {
+        SDL_memset(stream, 0, len);
+        LFTA_Render((short*)stream, len / 4, LFT_APOGEE_GAIN);
+        return;
+    }
+
     if (!isPlaying)
       return;
 

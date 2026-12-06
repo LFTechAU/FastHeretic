@@ -1,4 +1,4 @@
-LFTech ROTT 0.6 (Windows)
+LFTech ROTT 0.7 (Windows)
 =========================
 
 Rise of the Triad for Windows, based on the Barrett source port
@@ -24,18 +24,23 @@ Window mode
 
 Music
 -----
-  - FM music like a Sound Blaster in DOS: ROTT's own FM instruments on
-    one OPL chip, only the 10 channels the DOS FM driver played.
+  - The music is played by ROTT's own DOS music code (Apogee Sound
+    System 1.04 MIDI player and FM driver, with ROTT's instruments) on an
+    emulated FM chip, as on an original Sound Blaster. Music volume and
+    fades work like DOS too.
   - Music fades in and out properly (Barrett's FM music could go silent
     after a fade or jump in volume).
   - userdata\opl.ini, [lftech] section:
-      music=rott    ROTT's own FM sound (default)
+      music=rott    ROTT's original DOS music code (default)
+      music=adlmidi ROTT's FM instruments through libADLMIDI (0.2-0.6)
       music=custom  Barrett's [chip] settings
   - If you hear normal MIDI music instead of FM, turn on
     Options > Ext User Options > Use OPL Music.
 
 Changes
 -------
+0.7  Music now uses ROTT's original DOS music code on an emulated
+     Sound Blaster FM chip (old sound: music=adlmidi).
 0.6  Removed the Doom, Raptor and DMXOPL music choices (ROTT's songs
      suit its own FM sound best). Old settings fall back to music=rott.
 0.5  DMXOPL stereo music choice (music=dmxopl).

@@ -51,5 +51,6 @@ int OPL_IsHooked(void);
 bool OPL_Play(char* buffer, int siz, int loopflag);
 void OPL_Stop(void);
 void OPL_Pause(void);
+int OPL_Apogee(void); // LFTech: original Apogee music code in use
 
 #endif

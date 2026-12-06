@@ -89,6 +89,25 @@ if(CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID STREQUAL "Clang")
 	target_compile_options(audiolib PRIVATE -Wall -Wextra -Wpedantic -Wfatal-errors)
 endif()
 
+# LFTech ROTT: ROTT's original DOS music code (Apogee Sound System 1.04
+# MIDI.C + AL_MIDI.C) on an emulated OPL2 (Nuked OPL3). See src/apogee/.
+set(LFTAPOGEE_DIR ${PROJECT_SOURCE_DIR}/src/apogee)
+add_library(lftapogee STATIC
+	${LFTAPOGEE_DIR}/lftapogee.c
+	${LFTAPOGEE_DIR}/lft_taskman.c
+	${LFTAPOGEE_DIR}/midi.c
+	${LFTAPOGEE_DIR}/al_midi.c
+	${LFTAPOGEE_DIR}/ll_man.c
+	${LFTAPOGEE_DIR}/gmtimbre.c
+	${LFTAPOGEE_DIR}/opl3.c
+)
+set_target_properties(lftapogee PROPERTIES C_STANDARD 99)
+target_include_directories(lftapogee PRIVATE ${LFTAPOGEE_DIR}/compat ${LFTAPOGEE_DIR})
+target_link_libraries(lftapogee PRIVATE SDL2::SDL2)
+if(CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID STREQUAL "Clang")
+	target_compile_options(lftapogee PRIVATE -O2 -w)
+endif()
+
 set(BARRETT_SOURCES
 	${PROJECT_SOURCE_DIR}/src/cin_actr.c
 	${PROJECT_SOURCE_DIR}/src/cin_efct.c
@@ -152,7 +171,7 @@ add_executable(barrett ${BARRETT_SOURCES})
 set_target_properties(barrett PROPERTIES OUTPUT_NAME lftrott) # LFTech ROTT
 target_include_directories(barrett PRIVATE ${inih_SOURCE_DIR})
 target_link_libraries(barrett PRIVATE $<TARGET_NAME_IF_EXISTS:SDL2::SDL2main> SDL2::SDL2 SDL2_mixer::SDL2_mixer ADLMIDI)
-target_link_libraries(barrett PRIVATE audiolib)
+target_link_libraries(barrett PRIVATE audiolib lftapogee)
 target_link_libraries(barrett PUBLIC $<$<BOOL:${BARRETT_USEASAN}>:ASAN::ASAN>)
 target_compile_definitions(barrett PRIVATE SHAREWARE=$<BOOL:${BARRETT_SHAREWARE}>)
 target_compile_definitions(barrett PRIVATE SUPERROTT=$<BOOL:${BARRETT_SUPERROTT}>)

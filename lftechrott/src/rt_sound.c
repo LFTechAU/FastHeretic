@@ -45,6 +45,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #include "rt_str.h"
 
 #include "opl.h"
+#include "apogee/lftapogee.h"
 
 #if (SHAREWARE == 0)
 #include "snd_reg.h"
@@ -66,6 +67,9 @@ extern bool useoplmusic;
 
 int MUSIC_GetPosition(void)
 {
+	// LFTech: Apogee's MIDI.C knows where it is in the song
+	if (useoplmusic && OPL_IsHooked() && OPL_Apogee())
+		return LFTA_GetPosition();
 	if(!useoplmusic || !OPL_IsHooked())
 	{
 		songtic pos;
@@ -79,6 +83,11 @@ int MUSIC_GetPosition(void)
 
 void MUSIC_SetPosition(int time)
 {
+	if (useoplmusic && OPL_IsHooked() && OPL_Apogee())
+	{
+		LFTA_SetPosition(time);
+		return;
+	}
 	if(!useoplmusic || !OPL_IsHooked())
 	{
 		MUSIC_SetSongTime((unsigned long)time);

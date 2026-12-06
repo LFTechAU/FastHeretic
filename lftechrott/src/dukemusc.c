@@ -29,6 +29,7 @@
 #include "music.h"
 
 #include "opl.h"
+#include "apogee/lftapogee.h"
 
 #define __FX_TRUE  (1 == 1)
 #define __FX_FALSE (!__FX_TRUE)
@@ -234,7 +235,9 @@ void MUSIC_SetMaxFMMidiChannel(int channel)
 
 void MUSIC_SetVolume(int volume)
 {
-	if(useoplmusic)
+	if(useoplmusic && OPL_Apogee())
+		LFTA_SetVolume(volume);
+	else if(useoplmusic)
 		OPL_SetVolume(volume >> 1);
 	else
 		Mix_VolumeMusic(volume >> 1); // convert 0-255 to 0-128.
@@ -252,6 +255,8 @@ void MUSIC_ResetMidiChannelVolumes(void)
 
 int MUSIC_GetVolume(void)
 {
+	if(useoplmusic && OPL_Apogee())
+		return LFTA_GetVolume();
 	if(useoplmusic)
 		return OPL_GetVolume() << 1;
 	return (Mix_VolumeMusic(-1) << 1); // convert 0-128 to 0-255.
@@ -272,6 +277,11 @@ int MUSIC_SongPlaying(void)
 
 void MUSIC_Continue(void)
 {
+	if (useoplmusic && OPL_Apogee() && OPL_IsHooked())
+	{
+		LFTA_Continue();
+		return;
+	}
 	if (Mix_PausedMusic())
 		Mix_ResumeMusic();
 	else if (music_songdata)
@@ -280,6 +290,11 @@ void MUSIC_Continue(void)
 
 void MUSIC_Pause(void)
 {
+	if (useoplmusic && OPL_Apogee() && OPL_IsHooked())
+	{
+		LFTA_Pause();
+		return;
+	}
 	Mix_PauseMusic();
 } // MUSIC_Pause
 
@@ -387,6 +402,11 @@ void MUSIC_GetSongLength(songtic* pos)
 
 int MUSIC_FadeVolume(int tovolume, int milliseconds)
 {
+	if(useoplmusic && OPL_Apogee())
+	{
+		LFTA_FadeVolume(tovolume, milliseconds);
+		return (MUSIC_Ok);
+	}
 	if(useoplmusic)
 	{
 		OPL_FadeTo(tovolume >> 1, milliseconds);
@@ -398,6 +418,8 @@ int MUSIC_FadeVolume(int tovolume, int milliseconds)
 
 int MUSIC_FadeActive(void)
 {
+	if(useoplmusic && OPL_Apogee())
+		return LFTA_FadeActive() ? __FX_TRUE : __FX_FALSE;
 	if(useoplmusic)
 		return OPL_FadeActive() ? __FX_TRUE : __FX_FALSE;
 	return ((Mix_FadingMusic() == MIX_FADING_OUT) ? __FX_TRUE : __FX_FALSE);
@@ -405,6 +427,8 @@ int MUSIC_FadeActive(void)
 
 void MUSIC_StopFade(void)
 {
+	if (OPL_Apogee())
+		LFTA_StopFade();
 	musdebug("STUB ... MUSIC_StopFade().\n");
 } // MUSIC_StopFade
 

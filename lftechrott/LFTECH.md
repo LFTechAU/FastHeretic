@@ -15,3 +15,17 @@ Cross-build from Linux with MinGW:
 
 Game data (DARKWAR.*, REMOTE1.RTS, demos) comes from the player's own copy
 and is never committed.
+
+## Original music code (0.7)
+
+`src/apogee/` holds ROTT's own DOS music code from the Apogee Sound System
+1.04 (`MIDI.C`, `AL_MIDI.C` with ROTT's instruments, `LL_MAN.C`,
+`GMTIMBRE.C`), copied from the LFTech ROTT FM tree (`rottfm/audiolib`) with
+only DOS details changed: port writes go to Nuked OPL3 (`opl3.c`, renamed
+`LFTA_OPL3_*` so it doesn't clash with libADLMIDI's copy), DPMI locking is a
+no-op (`dpmi.h`), `TASK_MAN.C` is replaced by `lft_taskman.c` (same PC
+timer arithmetic, driven from the audio callback), the MIDI header check
+uses 32-bit reads, and `_MIDI_ServiceRoutine` is declared static.
+`lftapogee.c` is the glue (MUSIC_InitFM for an original Sound Blaster,
+MUSIC.C's 25 ms fades). `opl.ini [lftech] music=rott` (default) uses it;
+`music=adlmidi` is the 0.2-0.6 libADLMIDI path.
