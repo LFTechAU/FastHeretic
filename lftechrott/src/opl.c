@@ -24,7 +24,6 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #include <ini.h>
 
 #include "opl.h"
-#include "lftbank.h"
 #include "rt_def.h"
 #include "rt_util.h"
 #include "rt_cfg.h"
@@ -76,24 +75,12 @@ static int OPL_FetchConfig(void* user, const char* section,
     }
     else if(MATCH("lftech", "music"))
     {
-        if (SDL_strcasecmp(value, "doom") == 0)
-            cfg->doomStyle = 1;
-        else if (SDL_strcasecmp(value, "rott") == 0)
-            cfg->doomStyle = 2;
-        else if (SDL_strcasecmp(value, "tuned") == 0)
-            cfg->doomStyle = 3;
-        else if (SDL_strcasecmp(value, "tuned-rottdrums") == 0)
-            cfg->doomStyle = 4;
-        else if (SDL_strcasecmp(value, "raptor") == 0)
-            cfg->doomStyle = 5;
-        else if (SDL_strcasecmp(value, "raptor-tuned") == 0)
-            cfg->doomStyle = 6;
-        else if (SDL_strcasecmp(value, "raptor-tuned-rottdrums") == 0)
-            cfg->doomStyle = 7;
-        else if (SDL_strcasecmp(value, "dmxopl") == 0)
-            cfg->doomStyle = 8;
-        else
+        // LFTech 0.6: only ROTT's own FM sound or Barrett's [chip]
+        // settings. Old DMX choices from 0.1-0.5 fall back to rott.
+        if (SDL_strcasecmp(value, "custom") == 0)
             cfg->doomStyle = 0;
+        else
+            cfg->doomStyle = 2;
     }
     else
     {
@@ -115,14 +102,6 @@ static bool OPL_WriteDefault(const char* path)
     fputs("[lftech]\n", ini);
     fputs("; music=rott   ROTT's own FM instruments on one chip, like a\n", ini);
     fputs(";              Sound Blaster in DOS (default)\n", ini);
-    fputs("; music=doom   Doom's FM instruments and volume curve (DMX)\n", ini);
-    fputs("; music=tuned  Doom's FM instruments rebalanced to suit ROTT's songs\n", ini);
-    fputs("; music=tuned-rottdrums  same, with ROTT's own drums\n", ini);
-    fputs("; music=raptor Raptor's FM instruments (DMX, Scott Host's bank)\n", ini);
-    fputs("; music=raptor-tuned  Raptor's FM instruments rebalanced for ROTT\n", ini);
-    fputs("; music=raptor-tuned-rottdrums  same, with ROTT's own drums\n", ini);
-    fputs("; music=dmxopl DMXOPL instruments in OPL3 stereo, like the\n", ini);
-    fputs(";              \"FM Synth: DMX\" option in the Doom + Doom II re-release\n", ini);
     fputs("; music=custom use the [chip] settings below\n", ini);
     fputs("music=rott\n\n", ini);
 
@@ -216,21 +195,8 @@ void OPL_Init(void)
 
     adl_setVolumeRangeModel(midi_player, ADLMIDI_VolumeModel_AUTO);
 
-    // LFTech: Doom-style music. Bank 14 is Doom 1.9's GENMIDI (Bobby Prince
-    // v2), with DMX's volume curve on a single chip, like Doom on a
-    // Sound Blaster.
-    if (cfg.doomStyle == 1 || cfg.doomStyle == 5)
-    {
-        adl_setNumChips(midi_player, 1);
-        adl_setBank(midi_player, cfg.doomStyle == 5 ? LFT_BANK_RAPTOR : LFT_BANK_DOOM);
-        adl_setNumFourOpsChn(midi_player, 0);
-        adl_setVolumeRangeModel(midi_player, ADLMIDI_VolumeModel_DMX);
-        lft_doomstyle = 1;
-        lft_makeup = cfg.doomStyle == 5 ? LFT_GAIN_RAPTOR : 0.6f;
-        printf("LFTech ROTT: %s FM music\n", cfg.doomStyle == 5 ? "Raptor" : "Doom");
-    }
     // LFTech: ROTT v1.3's own Apogee FM bank and volume curve, one chip
-    else if (cfg.doomStyle == 2)
+    if (cfg.doomStyle == 2)
     {
         adl_setNumChips(midi_player, 1);
         adl_setBank(midi_player, 67);
@@ -239,36 +205,6 @@ void OPL_Init(void)
         lft_doomstyle = 1;
         lft_makeup = 1.3f;
         printf("LFTech ROTT: ROTT FM music\n");
-    }
-    // LFTech: DMXOPL (sneakernets) on one OPL3 in stereo, with DMX's
-    // volume curve, like the Kex "FM Synth: DMX" option. Nuked OPL3
-    // unless an emulator is set in [chip].
-    else if (cfg.doomStyle == 8)
-    {
-        if (!cfg.emulator)
-            adl_switchEmulator(midi_player, ADLMIDI_EMU_NUKED);
-        adl_setNumChips(midi_player, 1);
-        adl_setBank(midi_player, LFT_BANK_DMXOPL);
-        adl_setSoftPanEnabled(midi_player, 1);
-        adl_setNumFourOpsChn(midi_player, -1);
-        adl_setVolumeRangeModel(midi_player, ADLMIDI_VolumeModel_DMX);
-        lft_doomstyle = 1;
-        lft_makeup = LFT_GAIN_DMXOPL;
-        printf("LFTech ROTT: DMXOPL FM music (OPL3 stereo)\n");
-    }
-    // LFTech: Doom's bank rebalanced for ROTT's songs (see lftbank.c)
-    else if (cfg.doomStyle == 3 || cfg.doomStyle == 4 ||
-             cfg.doomStyle == 6 || cfg.doomStyle == 7)
-    {
-        int raptor = cfg.doomStyle >= 6;
-        int rottdrums = cfg.doomStyle == 4 || cfg.doomStyle == 7;
-        adl_setNumChips(midi_player, 1);
-        adl_setNumFourOpsChn(midi_player, 0);
-        LFT_LoadTunedBank(midi_player, raptor ? LFT_BANK_RAPTOR : LFT_BANK_DOOM, rottdrums);
-        adl_setVolumeRangeModel(midi_player, ADLMIDI_VolumeModel_DMX);
-        lft_doomstyle = 1;
-        lft_makeup = raptor ? LFT_GAIN_RAPTOR_TUNED : 0.6f;
-        printf("LFTech ROTT: %s FM music tuned for ROTT%s\n", raptor ? "Raptor" : "Doom", rottdrums ? " (ROTT drums)" : "");
     }
 
     Mix_QuerySpec(NULL, &obtained_format, NULL);

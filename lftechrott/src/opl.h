@@ -28,7 +28,7 @@ typedef struct opl
     int oplChipNum;
     int bankNum;
     int emulator;
-    int doomStyle; // LFTech music style: 0 = custom [chip] settings, 1 = Doom, 2 = ROTT FM
+    int doomStyle; // LFTech music style: 0 = custom [chip] settings, 2 = ROTT FM
 } oplCfg;
 
 void OPL_Init(void);
