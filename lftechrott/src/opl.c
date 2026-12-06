@@ -84,6 +84,12 @@ static int OPL_FetchConfig(void* user, const char* section,
             cfg->doomStyle = 3;
         else if (SDL_strcasecmp(value, "tuned-rottdrums") == 0)
             cfg->doomStyle = 4;
+        else if (SDL_strcasecmp(value, "raptor") == 0)
+            cfg->doomStyle = 5;
+        else if (SDL_strcasecmp(value, "raptor-tuned") == 0)
+            cfg->doomStyle = 6;
+        else if (SDL_strcasecmp(value, "raptor-tuned-rottdrums") == 0)
+            cfg->doomStyle = 7;
         else
             cfg->doomStyle = 0;
     }
@@ -110,6 +116,9 @@ static bool OPL_WriteDefault(const char* path)
     fputs("; music=doom   Doom's FM instruments and volume curve (DMX)\n", ini);
     fputs("; music=tuned  Doom's FM instruments rebalanced to suit ROTT's songs\n", ini);
     fputs("; music=tuned-rottdrums  same, with ROTT's own drums\n", ini);
+    fputs("; music=raptor Raptor's FM instruments (DMX, Scott Host's bank)\n", ini);
+    fputs("; music=raptor-tuned  Raptor's FM instruments rebalanced for ROTT\n", ini);
+    fputs("; music=raptor-tuned-rottdrums  same, with ROTT's own drums\n", ini);
     fputs("; music=custom use the [chip] settings below\n", ini);
     fputs("music=rott\n\n", ini);
 
@@ -206,15 +215,15 @@ void OPL_Init(void)
     // LFTech: Doom-style music. Bank 14 is Doom 1.9's GENMIDI (Bobby Prince
     // v2), with DMX's volume curve on a single chip, like Doom on a
     // Sound Blaster.
-    if (cfg.doomStyle == 1)
+    if (cfg.doomStyle == 1 || cfg.doomStyle == 5)
     {
         adl_setNumChips(midi_player, 1);
-        adl_setBank(midi_player, 14);
+        adl_setBank(midi_player, cfg.doomStyle == 5 ? LFT_BANK_RAPTOR : LFT_BANK_DOOM);
         adl_setNumFourOpsChn(midi_player, 0);
         adl_setVolumeRangeModel(midi_player, ADLMIDI_VolumeModel_DMX);
         lft_doomstyle = 1;
-        lft_makeup = 0.6f;
-        printf("LFTech ROTT: Doom-style FM music\n");
+        lft_makeup = cfg.doomStyle == 5 ? LFT_GAIN_RAPTOR : 0.6f;
+        printf("LFTech ROTT: %s FM music\n", cfg.doomStyle == 5 ? "Raptor" : "Doom");
     }
     // LFTech: ROTT v1.3's own Apogee FM bank and volume curve, one chip
     else if (cfg.doomStyle == 2)
@@ -228,15 +237,18 @@ void OPL_Init(void)
         printf("LFTech ROTT: ROTT FM music\n");
     }
     // LFTech: Doom's bank rebalanced for ROTT's songs (see lftbank.c)
-    else if (cfg.doomStyle == 3 || cfg.doomStyle == 4)
+    else if (cfg.doomStyle == 3 || cfg.doomStyle == 4 ||
+             cfg.doomStyle == 6 || cfg.doomStyle == 7)
     {
+        int raptor = cfg.doomStyle >= 6;
+        int rottdrums = cfg.doomStyle == 4 || cfg.doomStyle == 7;
         adl_setNumChips(midi_player, 1);
         adl_setNumFourOpsChn(midi_player, 0);
-        LFT_LoadTunedBank(midi_player, cfg.doomStyle == 4);
+        LFT_LoadTunedBank(midi_player, raptor ? LFT_BANK_RAPTOR : LFT_BANK_DOOM, rottdrums);
         adl_setVolumeRangeModel(midi_player, ADLMIDI_VolumeModel_DMX);
         lft_doomstyle = 1;
-        lft_makeup = 0.6f;
-        printf("LFTech ROTT: Doom FM music tuned for ROTT%s\n", cfg.doomStyle == 4 ? " (ROTT drums)" : "");
+        lft_makeup = raptor ? LFT_GAIN_RAPTOR_TUNED : 0.6f;
+        printf("LFTech ROTT: %s FM music tuned for ROTT%s\n", raptor ? "Raptor" : "Doom", rottdrums ? " (ROTT drums)" : "");
     }
 
     Mix_QuerySpec(NULL, &obtained_format, NULL);

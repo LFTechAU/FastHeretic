@@ -8,7 +8,8 @@
 #include <string.h>
 #include <adlmidi.h>
 #include "lftbank.h"
-#include "lftbank_tables.h"
+#include "lftbank_tables.h" /* doom tables */
+#include "lftbank_raptor.h" /* raptor tables */
 
 static void AdjustLevel(ADL_Instrument* ins, float db)
 {
@@ -69,7 +70,7 @@ static void Apply(struct ADL_MIDIPlayer* p, int perc, const float* db,
 	}
 }
 
-void LFT_LoadTunedBank(struct ADL_MIDIPlayer* p, int rottdrums)
+void LFT_LoadTunedBank(struct ADL_MIDIPlayer* p, int src, int rottdrums)
 {
 	static ADL_Instrument drums[128];
 	ADL_BankId id;
@@ -86,8 +87,17 @@ void LFT_LoadTunedBank(struct ADL_MIDIPlayer* p, int rottdrums)
 				adl_getInstrument(p, &bank, i, &drums[i]);
 	}
 
-	adl_setBank(p, LFT_BANK_DOOM);
-	Apply(p, 0, lft_meldb, lft_meloct, 0, 127);
+	const float *meldb = lft_meldb, *drumdb = lft_drumdb, *rdrumdb = lft_rottdrumdb;
+	const signed char* meloct = lft_meloct;
+	if (src == LFT_BANK_RAPTOR)
+	{
+		meldb = rap_meldb; drumdb = rap_drumdb; rdrumdb = rap_rottdrumdb; meloct = rap_meloct;
+	}
+	else
+		src = LFT_BANK_DOOM;
+
+	adl_setBank(p, src);
+	Apply(p, 0, meldb, meloct, 0, 127);
 
 	if (rottdrums)
 	{
@@ -95,8 +105,8 @@ void LFT_LoadTunedBank(struct ADL_MIDIPlayer* p, int rottdrums)
 		if (adl_getBank(p, &id, 0, &bank) >= 0)
 			for (i = 0; i < 128; i++)
 				adl_setInstrument(p, &bank, i, &drums[i]);
-		Apply(p, 1, lft_rottdrumdb, NULL, 0, 127);
+		Apply(p, 1, rdrumdb, NULL, 0, 127);
 	}
 	else
-		Apply(p, 1, lft_drumdb, NULL, 0, 127);
+		Apply(p, 1, drumdb, NULL, 0, 127);
 }
