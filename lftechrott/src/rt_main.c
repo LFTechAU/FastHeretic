@@ -351,10 +351,7 @@ int main(int argc, char* argv[])
 	GraphicsMode();
 	SetRottScreenRes(VIRTUALWIDTH, VIRTUALHEIGHT);
 
-	if (mouseenabled)
-	{
-		SDL_SetRelativeMouseMode(SDL_TRUE);
-	}
+	LFT_UpdateMouseCapture();
 
 	//   SetTextMode();
 	//   GraphicsMode();

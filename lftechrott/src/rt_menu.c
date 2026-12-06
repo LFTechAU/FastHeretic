@@ -3201,10 +3201,7 @@ void CP_Control(void)
 			if (MousePresent)
 			{
 				mouseenabled ^= 1;
-				if (mouseenabled)
-					SDL_SetRelativeMouseMode(SDL_TRUE);
-				else
-					SDL_SetRelativeMouseMode(SDL_FALSE);
+				LFT_UpdateMouseCapture();
 
 				DrawCtlButtons();
 				CusItems.curpos = -1;
@@ -3212,7 +3209,7 @@ void CP_Control(void)
 			else
 			{
 				mouseenabled = 0;
-				SDL_SetRelativeMouseMode(SDL_FALSE);
+				LFT_UpdateMouseCapture();
 			}
 			break;
 
@@ -5067,48 +5064,10 @@ void CP_DisplayOptions(void)
 	do
 	{
 		which = HandleMenu(&DisplayOptionsMenu, &DisplayOptionsItems[0], NULL);
-		switch (which)
+		if (which >= 0 && which <= 2)
 		{
-		case 0:
-			if (!sdl_fullscreen)
-			{
-				SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP);
-				sdl_fullscreen ^= 1;
-				borderWindow = 0;
-				borderlessWindow = 0;
-			}
+			LFT_SetDisplayMode(which);
 			DrawDisplayOptionsButtons();
-			break;
-		case 1:
-			if (!borderWindow)
-			{
-				if (sdl_fullscreen)
-				{
-					SDL_SetWindowFullscreen(window, 0);
-				}
-				SDL_SetWindowBordered(window, SDL_TRUE);
-				sdl_fullscreen = 0;
-				borderWindow ^= 1;
-				borderlessWindow = 0;
-			}
-			DrawDisplayOptionsButtons();
-			break;
-		case 2:
-			if (!borderlessWindow)
-			{
-				if (sdl_fullscreen)
-				{
-					SDL_SetWindowFullscreen(window, 0);
-				}
-				SDL_SetWindowBordered(window, SDL_FALSE);
-				sdl_fullscreen = 0;
-				borderWindow = 0;
-				borderlessWindow ^= 1;
-			}
-			DrawDisplayOptionsButtons();
-			break;
-		default:
-			break;
 		}
 
 	} while (which >= 0);

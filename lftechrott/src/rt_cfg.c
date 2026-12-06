@@ -75,7 +75,7 @@ int FXvolume = 196;
 
 bool mouseenabled = 1;
 bool usemouselook = 0;
-bool useoplmusic = 0;
+bool useoplmusic = 1; // LFTech: FM music on by default
 bool blackwpns = 0;
 bool doombobbing = 0;
 bool halfmonkhp = 1;

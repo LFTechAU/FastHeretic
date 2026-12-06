@@ -1,0 +1,31 @@
+LFTech ROTT 0.1 (Windows)
+=========================
+
+Rise of the Triad for Windows, based on the Barrett source port
+(github.com/lunarmeadow/barrett, GPL v2), with LFTech changes.
+
+Install
+-------
+Copy lftrott.exe, SDL2.dll and SDL2_mixer.dll into your ROTT folder (the
+one with DARKWAR.WAD, e.g. next to barrett.exe) and run lftrott.exe.
+It shares Barrett's settings and saves in the userdata folder.
+
+New in 0.1
+----------
+Window mode with a title bar you can drag around
+  - Alt+Enter switches between fullscreen and the window.
+  - Or: Options > Visual Options > Display Options > Bordered Window.
+  - The window opens at 4:3, 80% of your screen height, centred.
+  - In the window, the mouse is only held while you are playing. Open the
+    menu (Esc) or pause and it is let go, so you can drag the title bar.
+  - Ctrl+G lets go of the mouse while playing; click in the window to
+    take it back.
+  - Start in a window: lftrott.exe WINDOW
+
+Doom-style FM music
+  - Music plays through an emulated Sound Blaster FM chip with Doom 1.9's
+    own instrument bank and Doom's (DMX) volume curve, on one chip like Doom.
+  - If you hear the normal MIDI music instead, turn on
+    Options > Ext User Options > Use OPL Music.
+  - To go back to Barrett's music bank, set doomstyle=0 in
+    userdata\opl.ini.

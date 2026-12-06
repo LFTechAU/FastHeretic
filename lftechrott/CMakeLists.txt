@@ -146,6 +146,7 @@ set(BARRETT_SOURCES
 )
 
 add_executable(barrett ${BARRETT_SOURCES})
+set_target_properties(barrett PROPERTIES OUTPUT_NAME lftrott) # LFTech ROTT
 target_include_directories(barrett PRIVATE ${inih_SOURCE_DIR})
 target_link_libraries(barrett PRIVATE $<TARGET_NAME_IF_EXISTS:SDL2::SDL2main> SDL2::SDL2 SDL2_mixer::SDL2_mixer ADLMIDI)
 target_link_libraries(barrett PRIVATE audiolib)

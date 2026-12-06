@@ -86,6 +86,8 @@ static word sdl_sticks_joybits = 0;
 // hashtable if possible
 static HashTable* scancodes;
 extern bool sdl_fullscreen;
+extern bool borderlessWindow;
+extern bool lft_mouse_released;
 
 extern SDL_Window* window;
 
@@ -233,13 +235,8 @@ static int sdl_key_filter(const SDL_Event* event)
 		(event->key.state == SDL_PRESSED) &&
 		(event->key.keysym.mod & KMOD_CTRL))
 	{
-		// if (!sdl_fullscreen)
-		//{
-		// sdl_mouse_grabbed = ((sdl_mouse_grabbed) ? 0 : 1);
-		// if (sdl_mouse_grabbed)
-		// grab_mode = SDL_GRAB_ON;
-		// SDL_WM_GrabInput(grab_mode);
-		//}
+		// LFTech: Ctrl+G lets go of the mouse (or takes it back) in a window
+		LFT_ToggleMouseRelease();
 		return (0);
 	} /* if */
 
@@ -248,9 +245,9 @@ static int sdl_key_filter(const SDL_Event* event)
 			 (event->key.state == SDL_PRESSED) &&
 			 (event->key.keysym.mod & KMOD_ALT))
 	{
-		// if (SDL_WM_ToggleFullScreen(SDL_GetVideoSurface()))
-		// sdl_fullscreen ^= 1;
-		// return(0);
+		// LFTech: Alt+Enter switches between fullscreen and a window
+		LFT_SetDisplayMode(sdl_fullscreen ? (borderlessWindow ? 2 : 1) : 0);
+		return (0);
 	} /* if */
 
 	/* HDG: put this above the scancode lookup otherwise it is never reached */
@@ -330,6 +327,13 @@ static int root_sdl_event_filter(const SDL_Event* event)
 	case SDL_MOUSEMOTION:
 	case SDL_MOUSEBUTTONUP:
 	case SDL_MOUSEBUTTONDOWN:
+		// LFTech: a click in the window takes the mouse back after Ctrl+G
+		if ((event->type == SDL_MOUSEBUTTONDOWN) && lft_mouse_released)
+		{
+			lft_mouse_released = 0;
+			LFT_UpdateMouseCapture();
+			return (0);
+		}
 		return (sdl_mouse_button_filter(event));
 	case SDL_QUIT:
 		/* !!! rcg TEMP */
@@ -338,7 +342,7 @@ static int root_sdl_event_filter(const SDL_Event* event)
 		exit(42);
 		break;
 	case SDL_WINDOWEVENT:
-		sdl_handle_window_events();
+		sdl_handle_window_events(event);
 		break;
 	} /* switch */
 
@@ -360,6 +364,7 @@ static void sdl_handle_events(void)
 void IN_PumpEvents(void)
 {
 	sdl_handle_events();
+	LFT_UpdateMouseCapture();
 	/* no-op. */
 }
 

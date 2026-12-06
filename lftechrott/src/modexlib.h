@@ -65,6 +65,9 @@ extern bool graphicsmode;
 extern SDL_Surface* sdl_surface;
 
 void FitWindowToScreen(void);
+void LFT_SetDisplayMode(int mode);
+void LFT_UpdateMouseCapture(void);
+void LFT_ToggleMouseRelease(void);
 
 void FreeFramebuffer(void);
 void AllocateFramebuffer(void);
@@ -85,6 +88,6 @@ void WaitVBL(void);
 void TurnOffTextCursor(void);
 void EnableHudStretch(void);
 void DisableHudStretch(void);
-void sdl_handle_window_events(void);
+void sdl_handle_window_events(const SDL_Event* event);
 
 #endif

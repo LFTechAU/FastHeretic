@@ -28,6 +28,7 @@ typedef struct opl
     int oplChipNum;
     int bankNum;
     int emulator;
+    int doomStyle; // LFTech: 1 = play music the way Doom does
 } oplCfg;
 
 void OPL_Init(void);

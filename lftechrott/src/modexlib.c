@@ -51,6 +51,9 @@ static void StretchMemPicture();
 bool StretchScreen = 0; // bn�++
 extern bool iG_aimCross;
 extern bool sdl_fullscreen;
+extern bool borderWindow;
+extern bool borderlessWindow;
+extern exit_t playstate;
 extern int iG_X_center;
 extern int iG_Y_center;
 byte* iG_buf_center;
@@ -152,11 +155,12 @@ void AllocateFramebuffer(void)
 	SDL_SetSurfaceRLE(sdl_surface, 1);
 }
 
+// LFTech: windowed mode. The window gets a normal title bar and a 4:3
+// size that fits on the screen with room to drag it around.
 void FitWindowToScreen(void)
 {
 	SDL_Rect scrBounds;
-
-	SDL_GetDisplayUsableBounds(0, &scrBounds);
+	int disp, w, h;
 
 	if (window == NULL)
 	{
@@ -164,18 +168,95 @@ void FitWindowToScreen(void)
 		exit(1);
 	}
 
-	int tempW = VIRTUALWIDTH;
-	int tempH = VIRTUALHEIGHT;
+	if (sdl_fullscreen)
+		return;
 
-	if(tempW > scrBounds.w)
-		tempW = scrBounds.w;
+	disp = SDL_GetWindowDisplayIndex(window);
+	if (disp < 0)
+		disp = 0;
+	SDL_GetDisplayUsableBounds(disp, &scrBounds);
 
-	if(tempH > scrBounds.h - 96)
-		tempH = scrBounds.h - 96;
+	// 80% of the usable height (taskbar excluded), 4:3, never wider than the screen
+	h = scrBounds.h * 4 / 5;
+	w = h * 4 / 3;
+	if (w > scrBounds.w * 9 / 10)
+	{
+		w = scrBounds.w * 9 / 10;
+		h = w * 3 / 4;
+	}
+	if (w < 320) w = 320;
+	if (h < 240) h = 240;
 
-	SDL_SetWindowSize(window, tempW, tempH);
+	SDL_SetWindowSize(window, w, h);
+	SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED_DISPLAY(disp),
+						  SDL_WINDOWPOS_CENTERED_DISPLAY(disp));
+}
 
-	SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, 0);
+// LFTech: mode 0 = fullscreen, 1 = window with title bar, 2 = borderless window
+void LFT_SetDisplayMode(int mode)
+{
+	if (window == NULL)
+		return;
+
+	if (mode == 0)
+	{
+		SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP);
+		sdl_fullscreen = 1;
+		borderWindow = 0;
+		borderlessWindow = 0;
+	}
+	else
+	{
+		SDL_SetWindowFullscreen(window, 0);
+		SDL_SetWindowBordered(window, mode == 1 ? SDL_TRUE : SDL_FALSE);
+		sdl_fullscreen = 0;
+		borderWindow = (mode == 1);
+		borderlessWindow = (mode == 2);
+		FitWindowToScreen();
+	}
+	LFT_UpdateMouseCapture();
+}
+
+// LFTech: in a window the mouse is only captured while you are actually
+// playing. In the menus, while paused, or after Ctrl+G it is let go, so you
+// can grab the title bar and drag the window. Click in the window (or close
+// the menu) to capture it again.
+bool lft_mouse_released = 0;
+static int lft_captured = -1;
+
+void LFT_ToggleMouseRelease(void)
+{
+	lft_mouse_released ^= 1;
+	LFT_UpdateMouseCapture();
+}
+
+void LFT_UpdateMouseCapture(void)
+{
+	extern bool inmenu;
+	int want;
+
+	if (window == NULL)
+		return;
+
+	want = mouseenabled &&
+		   ((SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) != 0) &&
+		   !(SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED);
+
+	if (want && !sdl_fullscreen)
+	{
+		if (lft_mouse_released || inmenu || GamePaused ||
+			(playstate != ex_stillplaying))
+			want = 0;
+	}
+
+	if (want == lft_captured)
+		return;
+	lft_captured = want;
+
+	SDL_SetRelativeMouseMode(want ? SDL_TRUE : SDL_FALSE);
+	SDL_SetWindowMouseGrab(window, want ? SDL_TRUE : SDL_FALSE);
+	if (want)
+		SDL_GetRelativeMouseState(NULL, NULL); // drop movement made while free
 }
 
 void GraphicsMode(void)
@@ -186,8 +267,12 @@ void GraphicsMode(void)
 
 	if (sdl_fullscreen)
 		flags = SDL_WINDOW_FULLSCREEN_DESKTOP;
+	else if (borderlessWindow)
+		flags = SDL_WINDOW_BORDERLESS;
+	else
+		borderWindow = 1;
 
-	window = SDL_CreateWindow("Barrett", SDL_WINDOWPOS_CENTERED,
+	window = SDL_CreateWindow("LFTech ROTT", SDL_WINDOWPOS_CENTERED,
 							  SDL_WINDOWPOS_CENTERED, VIRTUALWIDTH,
 							  VIRTUALHEIGHT, flags | SDL_WINDOW_RESIZABLE);
 
@@ -743,33 +828,22 @@ void DrawCenterAim(void)
 
 // bna section -------------------------------------------
 
-void sdl_handle_window_events(void)
+void sdl_handle_window_events(const SDL_Event* event)
 {
-	SDL_Event event;
-	while (SDL_PollEvent(&event))
+	switch (event->window.event)
 	{
-		switch (event.window.type)
+		case SDL_WINDOWEVENT_FOCUS_LOST:
+		case SDL_WINDOWEVENT_MINIMIZED:
+		case SDL_WINDOWEVENT_FOCUS_GAINED:
+		case SDL_WINDOWEVENT_RESTORED:
+			LFT_UpdateMouseCapture();
+			break;
+		case SDL_WINDOWEVENT_CLOSE:
 		{
-			case SDL_WINDOWEVENT_FOCUS_LOST:
-				SDL_SetRelativeMouseMode(SDL_FALSE);
-				SDL_SetWindowMouseGrab(window, SDL_FALSE);
-				break;
-			case SDL_WINDOWEVENT_FOCUS_GAINED:
-				SDL_SetRelativeMouseMode(SDL_TRUE);
-				SDL_SetWindowMouseGrab(window, SDL_TRUE);
-				break;
-			case SDL_WINDOWEVENT_MINIMIZED:
-				SDL_SetRelativeMouseMode(SDL_FALSE);
-				SDL_SetWindowMouseGrab(window, SDL_FALSE);
-				break;
-			case SDL_WINDOWEVENT_RESTORED:
-				SDL_SetRelativeMouseMode(SDL_TRUE);
-				SDL_SetWindowMouseGrab(window, SDL_TRUE);
-				break;
-			case SDL_WINDOWEVENT_CLOSE:
-				event.type = SDL_QUIT;
-				SDL_PushEvent(&event);
-				break;
+			SDL_Event quit;
+			quit.type = SDL_QUIT;
+			SDL_PushEvent(&quit);
+			break;
 		}
 	}
 }

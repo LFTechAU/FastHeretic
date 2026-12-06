@@ -60,6 +60,10 @@ static int OPL_FetchConfig(void* user, const char* section,
     {
         cfg->emulator = atoi(value);
     }
+    else if(MATCH("lftech", "doomstyle"))
+    {
+        cfg->doomStyle = atoi(value);
+    }
     else
     {
         return 0;
@@ -75,6 +79,13 @@ static bool OPL_WriteDefault(const char* path)
     {
         return false;
     }
+
+    // LFTech section
+    fputs("[lftech]\n", ini);
+    fputs("; 1 = Doom-style FM music: Doom's own instrument bank (Bobby Prince,\n", ini);
+    fputs(";     Doom 1.9), DMX volume curve, one OPL chip (default)\n", ini);
+    fputs("; 0 = use the [chip] settings below\n", ini);
+    fputs("doomstyle=1\n\n", ini);
 
     // open chip section
     fputs("[chip]\n", ini);
@@ -120,7 +131,7 @@ static bool OPL_WriteDefault(const char* path)
 void OPL_Init(void)
 {
     char oplCfgPath[512];
-    oplCfg cfg;
+    oplCfg cfg = {0, 0, 0, 1};
 
     GetPathFromEnvironment(oplCfgPath, ApogeePath, "opl.ini");
 
@@ -165,6 +176,18 @@ void OPL_Init(void)
     adl_setBank(midi_player, getBank);
 
     adl_setVolumeRangeModel(midi_player, ADLMIDI_VolumeModel_AUTO);
+
+    // LFTech: Doom-style music. Bank 14 is Doom 1.9's GENMIDI (Bobby Prince
+    // v2), with DMX's volume curve on a single chip, like Doom on a
+    // Sound Blaster.
+    if (cfg.doomStyle)
+    {
+        adl_setNumChips(midi_player, 1);
+        adl_setBank(midi_player, 14);
+        adl_setNumFourOpsChn(midi_player, 0);
+        adl_setVolumeRangeModel(midi_player, ADLMIDI_VolumeModel_DMX);
+        printf("LFTech ROTT: Doom-style FM music\n");
+    }
 
     Mix_QuerySpec(NULL, &obtained_format, NULL);
 
