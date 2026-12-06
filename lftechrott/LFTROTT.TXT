@@ -1,4 +1,4 @@
-LFTech ROTT 0.2 (Windows)
+LFTech ROTT 0.3 (Windows)
 =========================
 
 Rise of the Triad for Windows, based on the Barrett source port
@@ -31,12 +31,16 @@ Music
   - userdata\opl.ini, [lftech] section:
       music=rott    ROTT's own FM sound (default)
       music=doom    Doom's FM instruments (DMX)
+      music=tuned   Doom's FM instruments rebalanced for ROTT's songs
+      music=tuned-rottdrums   same, with ROTT's own drums
       music=custom  Barrett's [chip] settings
   - If you hear normal MIDI music instead of FM, turn on
     Options > Ext User Options > Use OPL Music.
 
 Changes
 -------
+0.3  "Doom tuned for ROTT" music choices (music=tuned / tuned-rottdrums),
+     less clipping with Doom-style music, Windows version info.
 0.2  86Box-style mouse capture, window shaped like the picture,
      ROTT FM music by default, music fades fixed, channels 1-10 only.
 0.1  Draggable window, Alt+Enter, Doom-style FM music.

@@ -140,11 +140,15 @@ set(BARRETT_SOURCES
 	${PROJECT_SOURCE_DIR}/src/queue.c
 	${PROJECT_SOURCE_DIR}/src/HashTable.c
 	${PROJECT_SOURCE_DIR}/src/opl.c
+	${PROJECT_SOURCE_DIR}/src/lftbank.c
 	${PROJECT_SOURCE_DIR}/src/console.c
 	${PROJECT_SOURCE_DIR}/src/m_misc.c
 	${inih_SOURCE_DIR}/ini.c
 )
 
+if(WIN32)
+	list(APPEND BARRETT_SOURCES ${PROJECT_SOURCE_DIR}/src/lftrott.rc) # LFTech version info
+endif()
 add_executable(barrett ${BARRETT_SOURCES})
 set_target_properties(barrett PROPERTIES OUTPUT_NAME lftrott) # LFTech ROTT
 target_include_directories(barrett PRIVATE ${inih_SOURCE_DIR})

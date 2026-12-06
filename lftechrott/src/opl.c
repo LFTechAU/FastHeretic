@@ -24,6 +24,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #include <ini.h>
 
 #include "opl.h"
+#include "lftbank.h"
 #include "rt_def.h"
 #include "rt_util.h"
 #include "rt_cfg.h"
@@ -79,6 +80,10 @@ static int OPL_FetchConfig(void* user, const char* section,
             cfg->doomStyle = 1;
         else if (SDL_strcasecmp(value, "rott") == 0)
             cfg->doomStyle = 2;
+        else if (SDL_strcasecmp(value, "tuned") == 0)
+            cfg->doomStyle = 3;
+        else if (SDL_strcasecmp(value, "tuned-rottdrums") == 0)
+            cfg->doomStyle = 4;
         else
             cfg->doomStyle = 0;
     }
@@ -103,6 +108,8 @@ static bool OPL_WriteDefault(const char* path)
     fputs("; music=rott   ROTT's own FM instruments on one chip, like a\n", ini);
     fputs(";              Sound Blaster in DOS (default)\n", ini);
     fputs("; music=doom   Doom's FM instruments and volume curve (DMX)\n", ini);
+    fputs("; music=tuned  Doom's FM instruments rebalanced to suit ROTT's songs\n", ini);
+    fputs("; music=tuned-rottdrums  same, with ROTT's own drums\n", ini);
     fputs("; music=custom use the [chip] settings below\n", ini);
     fputs("music=rott\n\n", ini);
 
@@ -206,7 +213,7 @@ void OPL_Init(void)
         adl_setNumFourOpsChn(midi_player, 0);
         adl_setVolumeRangeModel(midi_player, ADLMIDI_VolumeModel_DMX);
         lft_doomstyle = 1;
-        lft_makeup = 1.5f;
+        lft_makeup = 0.6f;
         printf("LFTech ROTT: Doom-style FM music\n");
     }
     // LFTech: ROTT v1.3's own Apogee FM bank and volume curve, one chip
@@ -217,8 +224,19 @@ void OPL_Init(void)
         adl_setNumFourOpsChn(midi_player, 0);
         adl_setVolumeRangeModel(midi_player, ADLMIDI_VolumeModel_APOGEE);
         lft_doomstyle = 1;
-        lft_makeup = 2.0f;
+        lft_makeup = 1.3f;
         printf("LFTech ROTT: ROTT FM music\n");
+    }
+    // LFTech: Doom's bank rebalanced for ROTT's songs (see lftbank.c)
+    else if (cfg.doomStyle == 3 || cfg.doomStyle == 4)
+    {
+        adl_setNumChips(midi_player, 1);
+        adl_setNumFourOpsChn(midi_player, 0);
+        LFT_LoadTunedBank(midi_player, cfg.doomStyle == 4);
+        adl_setVolumeRangeModel(midi_player, ADLMIDI_VolumeModel_DMX);
+        lft_doomstyle = 1;
+        lft_makeup = 0.6f;
+        printf("LFTech ROTT: Doom FM music tuned for ROTT%s\n", cfg.doomStyle == 4 ? " (ROTT drums)" : "");
     }
 
     Mix_QuerySpec(NULL, &obtained_format, NULL);
