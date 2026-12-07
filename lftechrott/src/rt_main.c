@@ -131,6 +131,7 @@ void CheckRemoteRidicule(int scancode);
 // void SetRottScreenRes(int Width, int Height);
 
 extern void crash_print(int);
+extern void LFT_CrashSetup(void);
 extern int setup_homedir(void);
 
 // extern int G_argc;
@@ -156,6 +157,8 @@ int main(int argc, char* argv[])
 
 	_argc = argc;
 	_argv = argv;
+
+	LFT_CrashSetup(); // LFTech: crash report + log file on Windows
 
 #if defined(PLATFORM_MACOSX)
 	{

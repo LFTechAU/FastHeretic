@@ -1,4 +1,4 @@
-LFTech ROTT 0.9 (Windows)
+LFTech ROTT 0.9.1 (Windows)
 =========================
 
 Rise of the Triad for Windows, based on the Barrett source port
@@ -41,6 +41,8 @@ Music
 
 Changes
 -------
+0.9.1 Writes lftrott-log.txt, and lftrott-crash.txt if it crashes,
+     next to lftrott.exe.
 0.9  Fixed restoring a saved game crashing after restarting the game
      (a Barrett bug), and a music code read past the end of songs.
 0.8  Mouse does nothing unless captured, keyboard does nothing when
