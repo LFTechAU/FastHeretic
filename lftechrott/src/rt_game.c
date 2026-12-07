@@ -4913,14 +4913,14 @@ bool LoadTheGame(int num, gamestorage_t* game)
 		return false;
 
 
-	if(MAPSET != game->info.file)
-	{
-		// todo: swap with storefront path?
-		game->info.path = getcwd(0, 0);
-		MAPSET = game->info.file;
-	}
-
-	memcpy(&GameLevels, &game->info, sizeof(GameLevels));
+	// LFTech: the save file holds memory addresses (map file name and
+	// path) from the run of the game that wrote it. They mean nothing in
+	// a new run, and using them crashed restores after a restart. Keep
+	// this run's map set instead (the map CRC check below still makes
+	// sure the save belongs to it).
+	game->info.file = MAPSET;
+	game->info.path = GameLevels.path;
+	game->info.avail = GameLevels.avail;
 
 	gamestate.episode = game->episode;
 	gamestate.mapon = game->area;

@@ -172,7 +172,10 @@ int LFTA_Play( const char *song, int size, int loop )
 
    if ( !ready || size <= 0 )
       return 0;
-   copy = malloc( size );
+   /* LFTech: zero padding after the song, because MIDI.C reads a few
+      bytes past the end of each track when it finishes (harmless in DOS,
+      a crash on Windows) */
+   copy = calloc( 1, size + 256 );
    if ( !copy )
       return 0;
    memcpy( copy, song, size );
@@ -293,6 +296,10 @@ int LFTA_GetPosition( void )
 void LFTA_SetPosition( int ms )
    {
    if ( !ready ) return;
+   /* positions are MIDI ticks; anything odd (e.g. from a save made with
+      another version) starts the song from the top */
+   if ( ms < 0 || ms > 1000000 )
+      ms = 0;
    SDL_LockMutex( lock );
    MIDI_SetPosition( ms );
    SDL_UnlockMutex( lock );

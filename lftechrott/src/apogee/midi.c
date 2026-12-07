@@ -1580,6 +1580,16 @@ void MIDI_SetPosition
 
    while ( _MIDI_PositionInTicks < pos )
       {
+      // LFTech: a position past the end wraps round, as the song loops
+      if ( _MIDI_ActiveTracks <= 0 )
+         {
+         pos -= _MIDI_PositionInTicks;
+         _MIDI_ResetTracks();
+         if ( pos <= 0 )
+            {
+            break;
+            }
+         }
       Track = _MIDI_TrackPtr;
       tracknum = 0;
       ++_MIDI_PositionInTicks;
@@ -1604,7 +1614,9 @@ void MIDI_SetPosition
                      Track->active = FALSE;
 
                      _MIDI_ActiveTracks--;
-                     break;
+                     // LFTech: stop here; the DOS code read the next
+                     // delta from past the end of the song
+                     continue;
 
                   case MIDI_TEMPO_CHANGE :
                      tempo = 60000000L / _MIDI_ReadNumber( Track->pos, 3 );
