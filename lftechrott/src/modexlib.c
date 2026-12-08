@@ -226,6 +226,13 @@ bool lft_mouse_grab = 1;
 static int lft_captured = -1;
 static int lft_wasplaying = -1;
 
+// LFTech: when the window last got the keyboard back
+static Uint32 lft_focus_time;
+Uint32 LFT_FocusTime(void)
+{
+	return lft_focus_time;
+}
+
 // LFTech: the game only gets the mouse while it is captured (86Box style)
 int LFT_MouseCaptured(void)
 {
@@ -880,6 +887,10 @@ void sdl_handle_window_events(const SDL_Event* event)
 			LFT_UpdateMouseCapture();
 			break;
 		case SDL_WINDOWEVENT_FOCUS_GAINED:
+			lft_focus_time = SDL_GetTicks();
+			LFT_ClearKeyboard();
+			LFT_UpdateMouseCapture();
+			break;
 		case SDL_WINDOWEVENT_RESTORED:
 			LFT_UpdateMouseCapture();
 			break;

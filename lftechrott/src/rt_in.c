@@ -234,6 +234,19 @@ static int sdl_key_filter(const SDL_Event* event)
 	if (SDL_GetKeyboardFocus() != window)
 		return (0);
 
+	// LFTech: Windows' own Alt shortcuts (Alt+Tab, Alt+Esc, Alt+F4) are
+	// not for the game: Alt+Esc or a stray Esc opened ROTT's quit menu
+	if ((event->key.keysym.mod & KMOD_ALT) &&
+		((event->key.keysym.sym == SDLK_TAB) ||
+		 (event->key.keysym.sym == SDLK_ESCAPE) ||
+		 (event->key.keysym.sym == SDLK_F4)))
+		return (0);
+
+	// LFTech: ignore keys for a moment after switching back to the game,
+	// so the keys used to switch (and their releases) don't reach it
+	if (!SDL_TICKS_PASSED(SDL_GetTicks(), LFT_FocusTime() + 400))
+		return (0);
+
 	// LFTech: Ctrl+End lets go of the mouse, as in 86Box
 	if ((event->key.keysym.sym == SDLK_END) &&
 		(event->key.state == SDL_PRESSED) &&
@@ -872,6 +885,7 @@ void IN_Shutdown(void)
 void LFT_ClearKeyboard(void)
 {
 	Keyhead = Keytail = 0;
+	memset((void*)Keystate, 0, sizeof(Keystate));
 	IN_ClearKeysDown();
 }
 

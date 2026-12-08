@@ -4563,6 +4563,73 @@ void SaveTag(int handle, char* tag, int size)
 //
 //******************************************************************************
 
+//******************************************************************************
+//
+// LFTech: cheats that are on are kept beside the save, in rottgamN.lft
+// (a small text file), so the .rot file itself stays as the game wrote it
+//
+//******************************************************************************
+
+extern bool ricochetingRocketsEnabled;
+
+static void LFT_CheatFileName(int num, char* filename)
+{
+	char name[32];
+
+	snprintf(name, sizeof(name), "rottgam%x.lft", num);
+	GetPathFromEnvironment(filename, ApogeePath, name);
+}
+
+static void LFT_SaveCheats(int num)
+{
+	char filename[MAX_PATH];
+	FILE* f;
+
+	LFT_CheatFileName(num, filename);
+	if (!DebugOk && !godmode && !missilecam && !ludicrousgibs &&
+		!ricochetingRocketsEnabled)
+	{
+		remove(filename);
+		return;
+	}
+	f = fopen(filename, "w");
+	if (!f)
+		return;
+	fprintf(f, "cheats=%d\ngodmode=%d\nmissilecam=%d\nludicrousgibs=%d\n"
+			   "ricochet=%d\n",
+			DebugOk ? 1 : 0, godmode ? 1 : 0, missilecam ? 1 : 0,
+			ludicrousgibs ? 1 : 0, ricochetingRocketsEnabled ? 1 : 0);
+	fclose(f);
+}
+
+static void LFT_LoadCheats(int num)
+{
+	char filename[MAX_PATH];
+	char line[64];
+	int v;
+	FILE* f;
+
+	LFT_CheatFileName(num, filename);
+	f = fopen(filename, "r");
+	if (!f)
+		return; // no file: leave things as they are, like the original
+	while (fgets(line, sizeof(line), f))
+	{
+		if (sscanf(line, "cheats=%d", &v) == 1)
+			DebugOk = v != 0;
+		else if (sscanf(line, "godmode=%d", &v) == 1)
+			godmode = v != 0;
+		else if (sscanf(line, "missilecam=%d", &v) == 1)
+			missilecam = v != 0;
+		else if (sscanf(line, "ludicrousgibs=%d", &v) == 1)
+			ludicrousgibs = v != 0;
+		else if (sscanf(line, "ricochet=%d", &v) == 1)
+			ricochetingRocketsEnabled = v != 0;
+	}
+	fclose(f);
+}
+
+
 bool SaveTheGame(int num, gamestorage_t* game)
 {
 	char loadname[MAX_PATH] = "rottgam0.rot";
@@ -4800,6 +4867,8 @@ bool SaveTheGame(int num, gamestorage_t* game)
 	SafeWrite(savehandle, &crc, size);
 
 	close(savehandle);
+
+	LFT_SaveCheats(num); // LFTech
 
 	pickquick = true;
 	return (true);
@@ -5194,6 +5263,8 @@ bool LoadTheGame(int num, gamestorage_t* game)
 		UpdateLightLevel(player->areanumber);
 
 	CalcTics();
+
+	LFT_LoadCheats(num); // LFTech
 
 	pickquick = true;
 

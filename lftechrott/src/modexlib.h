@@ -70,6 +70,7 @@ void LFT_UpdateMouseCapture(void);
 void LFT_ToggleMouseRelease(void);
 void LFT_ReleaseMouse(void);
 int LFT_MouseCaptured(void);
+Uint32 LFT_FocusTime(void);
 void LFT_ClearKeyboard(void);
 int LFT_ClickInWindow(void);
 

@@ -1,4 +1,4 @@
-LFTech ROTT 0.9.2 (Windows)
+LFTech ROTT 0.9.3 (Windows)
 =========================
 
 Rise of the Triad for Windows, based on the Barrett source port
@@ -21,7 +21,15 @@ Window mode
     let go in the menus, when paused or when you switch away, and taken
     back when play resumes. The title bar says which.
   - The game ignores the mouse unless it is captured, and the keyboard
-    unless its window is the active one.
+    unless its window is the active one. Alt+Tab, Alt+Esc and the keys
+    used to switch back never reach the game.
+
+Saved games
+-----------
+  - Cheats that are on (cheat codes, god mode, missile cam, ludicrous
+    gibs, ricocheting rockets) are kept with each save, in a small
+    rottgamN.lft file beside rottgamN.rot in userdata. The .rot file is
+    the same as the original game's.
   - Start in a window: lftrott.exe WINDOW
 
 Music
@@ -41,6 +49,8 @@ Music
 
 Changes
 -------
+0.9.3 Alt+Tab no longer opens the game's menu; cheats are kept with
+     saved games.
 0.9.2 Fixed a crash after restoring a game when a rocket in flight
      destroys a barrel (the next door to close crashed the game).
 0.9.1 Writes lftrott-log.txt, and lftrott-crash.txt if it crashes,
