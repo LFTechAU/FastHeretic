@@ -1443,6 +1443,12 @@ void SpawnSolidStatic(statobj_t* temp)
 	if (temp->flags & FL_ACTIVE)
 		temp->flags &= ~FL_ACTIVE;
 	temp->hitpoints = INITIALFIRECOLOR;
+	// LFTech: FL_ABP means "in the active list". A static out of the
+	// player's areas (e.g. a barrel hit by a rocket right after a restore)
+	// wasn't in it, and marking it without adding it crashed the next time
+	// a door closed. Add it to the list when it wasn't there.
+	if (!(temp->flags & FL_ABP))
+		MakeStatActive(temp);
 	temp->flags = FL_SOLIDCOLOR | FL_SEEN | FL_ABP;
 	if ((gamestate.BattleOptions.RespawnItems) &&
 		(temp->itemnumber == stat_tntcrate))

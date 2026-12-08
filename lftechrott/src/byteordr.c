@@ -27,12 +27,18 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_util.h"
 #include "byteordr.h"
 #include "lumpy.h"
+#include <SDL_endian.h>
+#define LFT_LITTLE_ENDIAN (SDL_BYTEORDER == SDL_LIL_ENDIAN)
 
 #define DEFINE_CONVERTER(type)                                                 \
 	void Cvt_##type(void* lmp, int num)                                        \
 	{                                                                          \
 		int ii;                                                                \
 		type* recs = (type*)lmp;                                               \
+		/* LFTech: nothing to swap on little-endian PCs, and the swap   */  \
+		/* wrote past the end of lumps that are smaller than the type  */  \
+		if (LFT_LITTLE_ENDIAN)                                                 \
+			return;                                                            \
 		for (ii = 0; ii < num; ii++, recs++)                                   \
 		{                                                                      \
 			CONVERT_ENDIAN_##type(recs);                                       \
