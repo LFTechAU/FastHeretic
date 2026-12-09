@@ -252,4 +252,6 @@ extern statobj_t* BulletHoles[MAXBULLETS];
 
 void SetupBulletHoleLink(int num, statobj_t* item);
 
+int LFT_DoomMovement(void); // LFTech
+
 #endif

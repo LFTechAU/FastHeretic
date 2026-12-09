@@ -2081,6 +2081,43 @@ void PollJoystickButtons(void)
 
 //******************************************************************************
 //
+// LFTech Doom movement
+//
+// ROTT measures a tile as 0x10000 and a tile is 64 Doom units wide, so one
+// Doom map unit is 1024 here (Doom fixed point / 64). Doom thrusts the player
+// every tic by forwardmove {0x19, 0x32} or sidemove {0x18, 0x28} times 2048,
+// with friction 0xe800 and no top speed besides MAXMOVE (30 units).
+// Taradino gets exactly Doom's numbers; the other characters keep their
+// relative ROTT speeds (thrust scaled by their walk and run top speeds).
+//
+//******************************************************************************
+
+int LFT_DoomMovement(void)
+{
+	return doommovement && !demoplayback && !demorecord && !modemgame &&
+		   !BATTLEMODE;
+}
+
+static int LFT_DoomThrust(int doomamount, bool run)
+{
+	int top, base;
+	int amount = (doomamount * 2048) >> 6;
+
+	if (run)
+	{
+		top = characters[locplayerstate->player].toprunspeed;
+		base = characters[0].toprunspeed;
+	}
+	else
+	{
+		top = characters[locplayerstate->player].topspeed;
+		base = characters[0].topspeed;
+	}
+	return (int)(((long long)amount * top) / base);
+}
+
+//******************************************************************************
+//
 // PollKeyboardMove
 //
 //******************************************************************************
@@ -2154,6 +2191,13 @@ void PollKeyboardMove(void)
 	if (buttonpoll[bt_run])
 	{
 		KY <<= 1;
+	}
+
+	if (KY && LFT_DoomMovement())
+	{
+		int amount = LFT_DoomThrust(buttonpoll[bt_run] ? 0x32 : 0x19,
+									buttonpoll[bt_run]);
+		KY = (KY < 0) ? -amount : amount;
 	}
 }
 
@@ -2359,7 +2403,11 @@ void PollMove(void)
 		{
 			angle = (player->angle - FINEANGLES / 4) & (FINEANGLES - 1);
 
-			x = (x >> 10) + (x >> 11);
+			if (LFT_DoomMovement() && !MX)
+				x = -LFT_DoomThrust(buttonpoll[bt_run] ? 0x28 : 0x18,
+									buttonpoll[bt_run]);
+			else
+				x = (x >> 10) + (x >> 11);
 
 			controlbuf[0] = -(FixedMul(x, costable[angle]));
 			controlbuf[1] = FixedMul(x, sintable[angle]);
@@ -2368,7 +2416,11 @@ void PollMove(void)
 		{
 			angle = (player->angle + FINEANGLES / 4) & (FINEANGLES - 1);
 
-			x = (x >> 10) + (x >> 11);
+			if (LFT_DoomMovement() && !MX)
+				x = LFT_DoomThrust(buttonpoll[bt_run] ? 0x28 : 0x18,
+								   buttonpoll[bt_run]);
+			else
+				x = (x >> 10) + (x >> 11);
 
 			controlbuf[0] = FixedMul(x, costable[angle]);
 			controlbuf[1] = -(FixedMul(x, sintable[angle]));
@@ -2391,17 +2443,25 @@ void PollMove(void)
 			controlbuf[2] = x;
 	}
 
-	if (buttonpoll[bt_strafeleft])
 	{
-		angle = (player->angle - FINEANGLES / 4) & (FINEANGLES - 1);
-		controlbuf[0] += -(FixedMul(STRAFEAMOUNT, costable[angle]));
-		controlbuf[1] += FixedMul(STRAFEAMOUNT, sintable[angle]);
-	}
-	else if (buttonpoll[bt_straferight])
-	{
-		angle = (player->angle + FINEANGLES / 4) & (FINEANGLES - 1);
-		controlbuf[0] += -(FixedMul(STRAFEAMOUNT, costable[angle]));
-		controlbuf[1] += FixedMul(STRAFEAMOUNT, sintable[angle]);
+		int strafeamount = STRAFEAMOUNT;
+
+		if (LFT_DoomMovement())
+			strafeamount = LFT_DoomThrust(buttonpoll[bt_run] ? 0x28 : 0x18,
+										  buttonpoll[bt_run]);
+
+		if (buttonpoll[bt_strafeleft])
+		{
+			angle = (player->angle - FINEANGLES / 4) & (FINEANGLES - 1);
+			controlbuf[0] += -(FixedMul(strafeamount, costable[angle]));
+			controlbuf[1] += FixedMul(strafeamount, sintable[angle]);
+		}
+		else if (buttonpoll[bt_straferight])
+		{
+			angle = (player->angle + FINEANGLES / 4) & (FINEANGLES - 1);
+			controlbuf[0] += -(FixedMul(strafeamount, costable[angle]));
+			controlbuf[1] += FixedMul(strafeamount, sintable[angle]);
+		}
 	}
 }
 

@@ -46,6 +46,7 @@ extern bool autoAimMissileWeps;
 extern bool autoAim;
 extern bool blackwpns;
 extern bool doombobbing;
+extern bool doommovement;
 extern bool halfmonkhp;
 extern bool disablelowhpsnd;
 extern bool ludicrousskybox;

@@ -1,5 +1,5 @@
-LFTech ROTT 0.9.3 (Windows)
-=========================
+LFTech ROTT 0.10 (Windows)
+========================
 
 Rise of the Triad for Windows, based on the Barrett source port
 (github.com/lunarmeadow/barrett, GPL v2), with LFTech changes.
@@ -32,6 +32,19 @@ Saved games
     the same as the original game's.
   - Start in a window: lftrott.exe WINDOW
 
+Doom movement
+-------------
+  - Options > Ext Game Options > Doom Movement (off by default) makes
+    the player move like Doom: the same push per step, the same
+    friction (you glide a little when you let go), Doom's walk, run and
+    strafe speeds, and running diagonally with strafe is faster, as in
+    Doom. Taradino gets Doom's exact speeds; the other characters keep
+    their usual speed differences.
+  - For Doom's weapon and view bob as well, turn on Doom Bobbing just
+    above it. The mouse already turns like Doom (raw, no acceleration).
+  - Single player only: demos, COMM-BAT and network games always use
+    ROTT's own movement. The setting is kept in userdata\lftech.ini.
+
 Music
 -----
   - The music is played by ROTT's own DOS music code (Apogee Sound
@@ -49,6 +62,7 @@ Music
 
 Changes
 -------
+0.10 Doom Movement option (Options > Ext Game Options).
 0.9.3 Alt+Tab no longer opens the game's menu; cheats are kept with
      saved games.
 0.9.2 Fixed a crash after restoring a game when a rocket in flight

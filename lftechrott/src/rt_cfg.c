@@ -78,6 +78,7 @@ bool usemouselook = 0;
 bool useoplmusic = 1; // LFTech: FM music on by default
 bool blackwpns = 0;
 bool doombobbing = 0;
+bool doommovement = 0; // LFTech: Doom-style momentum, speeds and strafing
 bool halfmonkhp = 1;
 bool disablelowhpsnd = 1;
 bool ludicrousskybox = 1;
@@ -213,6 +214,51 @@ void ReadInt(const char* s1, int* val)
 			*val = ParseNum(token);
 		}
 	}
+}
+
+//******************************************************************************
+//
+// LFTech settings, kept in userdata/lftech.ini so config.rot (which the
+// reader parses strictly in order) stays exactly as Barrett writes it.
+//
+//******************************************************************************
+
+#define LFTECH_SETTINGS "lftech.ini"
+
+static void LFT_ReadSettings(void)
+{
+	char filename[256 + 32];
+	char line[128];
+	FILE* f;
+	int value;
+
+	GetPathFromEnvironment(filename, ApogeePath, LFTECH_SETTINGS);
+	f = fopen(filename, "r");
+	if (!f)
+		return;
+	while (fgets(line, sizeof(line), f))
+	{
+		if (sscanf(line, " doommovement = %d", &value) == 1)
+			doommovement = value ? 1 : 0;
+	}
+	fclose(f);
+}
+
+static void LFT_WriteSettings(void)
+{
+	char filename[256 + 32];
+	FILE* f;
+
+	GetPathFromEnvironment(filename, ApogeePath, LFTECH_SETTINGS);
+	f = fopen(filename, "w");
+	if (!f)
+		return;
+	fputs("; LFTech ROTT settings\n", f);
+	fputs("; doommovement: 1 = Doom momentum, speeds and strafing "
+		  "(single player), 0 = original ROTT movement\n",
+		  f);
+	fprintf(f, "doommovement=%d\n", doommovement ? 1 : 0);
+	fclose(f);
 }
 
 //******************************************************************************
@@ -967,6 +1013,7 @@ void ReadConfig(void)
 
 	GetPathFromEnvironment(filename, ApogeePath, ConfigName);
 	SetConfigDefaultValues();
+	LFT_ReadSettings();
 	if (access(filename, F_OK) == 0)
 	{
 		LoadScriptFile(filename);
@@ -1624,6 +1671,7 @@ void WriteConfig(void)
 	// Write Config, Battle and Score files
 	WriteScores();
 	WriteBattleConfig();
+	LFT_WriteSettings();
 
 	GetPathFromEnvironment(filename, ApogeePath, ConfigName);
 

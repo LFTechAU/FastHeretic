@@ -6900,6 +6900,12 @@ void ActorMovement(objtype* ob)
 		M_LINKSTATE(ob, pstate);
 		max = pstate->topspeed;
 		friction = PLAYERFRICTION;
+		if ((ob == player) && LFT_DoomMovement())
+		{
+			// LFTech Doom movement: Doom friction, MAXMOVE 30 units only
+			max = 30 << 10;
+			friction = 0xe800;
+		}
 		if ((ob->temp2 == PITFALL) || (ob->temp2 == PITRISE))
 			friction >>= 4;
 	}
@@ -6999,7 +7005,10 @@ ride:
 	if (SLIDER(ob) || AIRBORNE(ob))
 		return;
 
-	if ((abs(ob->momentumx) < STOPSPEED) && (abs(ob->momentumy) < STOPSPEED))
+	if ((abs(ob->momentumx) <
+		 (((ob == player) && LFT_DoomMovement()) ? 0x40 : STOPSPEED)) &&
+		(abs(ob->momentumy) <
+		 (((ob == player) && LFT_DoomMovement()) ? 0x40 : STOPSPEED)))
 	{
 		ZEROMOM;
 	}
